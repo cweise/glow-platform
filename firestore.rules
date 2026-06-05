@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwnPhysicianProfile(physicianId) {
+      return request.auth.uid == physicianId && 
+             request.auth.token.role == "physician";
+    }
+    
+    function idFieldUnchanged() {
+      return request.resource.data.id == resource.data.id;
+    }
+    
+    match /physicians/{physicianId} {
+      allow read: if isAuthenticated();
+      allow update: if isAuthenticated() && 
+                       (isOwnPhysicianProfile(physicianId) || request.auth.token.role == "assistant") &&
+                       idFieldUnchanged();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

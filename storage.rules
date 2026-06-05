@@ -1,0 +1,47 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isPatient(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isPhysician() {
+      return request.auth.token.role == "physician";
+    }
+    
+    function isAssistant() {
+      return request.auth.token.role == "assistant";
+    }
+    
+    match /patients/{userId}/cases/{caseId}/{allPaths=**} {
+      allow read, write: if isAuthenticated() && (
+        isPatient(userId) ||
+        isPhysician() ||
+        isAssistant()
+      );
+    }
+
+    // Physicians path: read-only for everyone
+    match /physicians/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Assistants path: read-only for everyone
+    match /assistants/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    
+    // Deny all other access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

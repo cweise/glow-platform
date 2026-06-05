@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback";
+
+  --color-neutral-50: #f6f8f9;
+  --color-neutral-100: #ebeff3;
+  --color-neutral-200: #d3dbe4;
+  --color-neutral-300: #acbdcd;
+  --color-neutral-400: #7e9ab2;
+  --color-neutral-500: #56728b;
+  --color-neutral-600: #4a647f;
+  --color-neutral-700: #3d5167;
+  --color-neutral-800: #354657;
+  --color-neutral-900: #303c4a;
+  --color-neutral-950: #202731;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --text-xs: 0.875rem; /* 14px */
+  --text-sm: 1rem; /* 16px */
+  --text-md: 1.125rem; /* 18px */
+  --text-lg: 1.1875rem; /* 19px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.375rem; /* 22px */
+  --text-3xl: 1.5rem; /* 24px */
+  --text-4xl: 1.625rem; /* 26px */
+  --text-5xl: 1.75rem; /* 28px */
+  --text-6xl: 2rem; /* 32px */
+  --text-7xl: 2.25rem; /* 36px */
+  --text-8xl: 2.5rem; /* 40px */
+  --text-9xl: 2.625rem; /* 42px */
+}
+
+@utility container {
+  @apply max-w-screen-xl mx-auto px-4;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@layer base {
+  :root {
+    --radius: 0.5rem;
+  }
+
+  * {
+    @apply font-sans;
+  }
+
+  body {
+    @apply text-neutral-500 bg-neutral-50;
+
+    button {
+      @apply cursor-pointer;
+    }
+  }
+}

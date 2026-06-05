@@ -1,0 +1,44 @@
+{
+  "extends": [
+    "next/core-web-vitals",
+    "next/typescript",
+    // "plugin:tailwindcss/recommended",
+    "plugin:@typescript-eslint/recommended",
+    "prettier"
+  ],
+  "parser": "@typescript-eslint/parser",
+  "plugins": ["@typescript-eslint"],
+  "root": true,
+  "ignorePatterns": [
+    "node_modules/",
+    ".next/",
+    "prismicio-types.d.ts",
+    "src/types/shopify/"
+  ],
+  "rules": {
+    // "tailwindcss/no-custom-classname": [
+    //   "warn",
+    //   {
+    //     "whitelist": ["icon", "label"]
+    //   }
+    // ],
+    "@typescript-eslint/no-unused-vars": "error",
+    "@typescript-eslint/no-explicit-any": "off",
+    "no-console": ["error", { "allow": ["error", "info", "warn"] }],
+    "import/order": [
+      "error",
+      {
+        "groups": [
+          "builtin",
+          "external",
+          "internal",
+          "parent",
+          "sibling",
+          "index",
+          "object",
+          "type"
+        ]
+      }
+    ]
+  }
+}
