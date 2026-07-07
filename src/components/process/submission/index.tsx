@@ -3,7 +3,7 @@
 import { uploadBytes, ref } from "firebase/storage"
 import { useEffect, useRef, useState } from "react"
 import { StripeAddressElementChangeEvent } from "@stripe/stripe-js"
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { storage } from "@/lib/firebase"
@@ -14,7 +14,7 @@ import {
 } from "@/lib/schemas/anamnesis"
 import { submitCase } from "@/actions/submit-case"
 import { Session } from "@/lib/session"
-import { ROUTES } from "@/lib/constants"
+import { tenantRoutes } from "@/lib/constants"
 
 const Submission: React.FC<{
   anamnesis: AnamnesisValues
@@ -29,6 +29,7 @@ const Submission: React.FC<{
   const effectRan = useRef(false)
 
   const router = useRouter()
+  const { slug } = useParams<{ slug: string }>()
 
   useEffect(() => {
     // Prevent effect from running more than once in development due to React strict mode
@@ -82,11 +83,11 @@ const Submission: React.FC<{
       } else {
         toast.success("Ihre Daten wurden erfolgreich übermittelt")
       }
-      router.push(ROUTES.PATIENT_DASHBOARD)
+      router.push(tenantRoutes(slug).patientDashboard)
     }
 
     uploadImages()
-  }, [anamnesis, payment, router, session.uid])
+  }, [anamnesis, payment, router, session.uid, slug])
 
   return (
     <div className="mt-10 flex flex-col items-center gap-10">

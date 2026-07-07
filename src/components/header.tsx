@@ -11,14 +11,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { auth, storage } from "@/lib/firebase"
 import { logout } from "@/actions/logout"
 import { Session } from "@/lib/session"
-import { AUTH_ROLES, ROUTES } from "@/lib/constants"
+import { AUTH_ROLES, tenantRoutes } from "@/lib/constants"
 import { Physician, Assistant } from "@/lib/types/firestore"
 import Logo from "@/assets/logo.svg"
 
 const Header: React.FC<{
   session: Session
   user?: Physician<"client"> | Assistant<"client">
-}> = ({ session, user }) => {
+  slug: string
+}> = ({ session, user, slug }) => {
+  const r = tenantRoutes(slug)
   const { data: avatar } = useQuery({
     queryKey: ["user-avatar", user?.id],
     queryFn: async () => {
@@ -38,8 +40,8 @@ const Header: React.FC<{
           href={
             session.role === AUTH_ROLES.physician ||
             session.role === AUTH_ROLES.assistant
-              ? ROUTES.PHYSICIAN_DASHBOARD
-              : ROUTES.PATIENT_DASHBOARD
+              ? r.physicianDashboard
+              : r.patientDashboard
           }
           aria-label={
             session.role === AUTH_ROLES.physician ||
@@ -69,14 +71,14 @@ const Header: React.FC<{
           <div className="flex items-center gap-2">
             {user && (
               <Button asChild size="icon" aria-label="Einstellungen">
-                <Link href="/physician/settings">
+                <Link href={r.physicianSettings}>
                   <Settings />
                 </Link>
               </Button>
             )}
             <Button
               onClick={async () => {
-                await logout()
+                await logout(slug)
                 await signOut(auth)
               }}
               aria-label="Abmelden"

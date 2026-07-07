@@ -11,7 +11,42 @@ export const ROUTES = {
 export const AUTH_ROLES = {
   physician: "physician",
   assistant: "assistant",
+  // SaaS-Umbau:
+  /** Plattform-Betreiber — verwaltet alle Mandanten. */
+  platformAdmin: "platform_admin",
+  /** Inhaber:in einer Praxis — verwaltet Branding, Team, Abo. */
+  tenantOwner: "tenant_owner",
 }
+
+/** URL-Präfix für mandantengebundene Routen: /t/{slug}/... */
+export const TENANT_PATH_PREFIX = "/t"
+
+/** HTTP-Header, über den die Middleware den erkannten Mandanten weiterreicht. */
+export const TENANT_HEADERS = {
+  slug: "x-tenant-slug",
+}
+
+/** Baut einen mandantengebundenen Pfad: tenantPath("praxis-x", "/form"). */
+export const tenantPath = (slug: string, path = "/") =>
+  `${TENANT_PATH_PREFIX}/${slug}${path === "/" ? "" : path}`
+
+/**
+ * Absolute, mandantengebundene Routen für einen Slug.
+ * Server-Komponenten holen den Slug aus `params`, Client-Komponenten aus
+ * `useParams()`. Die Werte in ROUTES sind die tenant-relativen Segmente.
+ */
+export const tenantRoutes = (slug: string) => ({
+  patientDashboard: tenantPath(slug, ROUTES.PATIENT_DASHBOARD),
+  patientLogin: tenantPath(slug, ROUTES.PATIENT_LOGIN),
+  patientForm: tenantPath(slug, ROUTES.PATIENT_FORM),
+  patientCases: tenantPath(slug, ROUTES.PATIENT_CASES),
+  physicianDashboard: tenantPath(slug, ROUTES.PHYSICIAN_DASHBOARD),
+  physicianLogin: tenantPath(slug, ROUTES.PHYSICIAN_LOGIN),
+  physicianCases: tenantPath(slug, ROUTES.PHYSICIAN_CASES),
+  physicianSettings: tenantPath(slug, `${ROUTES.PHYSICIAN_DASHBOARD}/settings`),
+})
+
+export type TenantRoutes = ReturnType<typeof tenantRoutes>
 
 export const ANAMNESIS = {
   step1: {

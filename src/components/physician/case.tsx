@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter, usePathname, useParams } from "next/navigation"
 import { useEffect, useState, useRef } from "react"
 import { getStorage, ref, getDownloadURL } from "firebase/storage"
 import Image from "next/image"
@@ -35,7 +35,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel"
-import { ANAMNESIS, ROUTES } from "@/lib/constants"
+import { ANAMNESIS, tenantRoutes } from "@/lib/constants"
 import {
   answerCaseFormSchema,
   AnswerCaseFormValues,
@@ -63,6 +63,8 @@ const CaseComponent: React.FC<CaseProps> = ({
 }) => {
   const router = useRouter()
   const pathname = usePathname()
+  const { slug } = useParams<{ slug: string }>()
+  const r = tenantRoutes(slug)
   const isClosingRef = useRef(false)
 
   const [confirmationOpen, setConfirmationOpen] = useState(false)
@@ -74,13 +76,13 @@ const CaseComponent: React.FC<CaseProps> = ({
 
   // Reset dialog state when pathname changes (but not when we're closing)
   useEffect(() => {
-    if (!isClosingRef.current && pathname.startsWith(ROUTES.PHYSICIAN_CASES)) {
+    if (!isClosingRef.current && pathname.startsWith(r.physicianCases)) {
       setIsDialogOpen(true)
     } else {
       // Reset the closing flag for next time
       isClosingRef.current = false
     }
-  }, [pathname])
+  }, [pathname, r.physicianCases])
 
   const { data: caseImages = [] } = useQuery({
     queryKey: ["case-images", caseDoc.id],
@@ -213,7 +215,7 @@ const CaseComponent: React.FC<CaseProps> = ({
           if (!open) {
             isClosingRef.current = true
             setIsDialogOpen(false)
-            router.push(ROUTES.PHYSICIAN_DASHBOARD)
+            router.push(r.physicianDashboard)
           }
         }}
       >

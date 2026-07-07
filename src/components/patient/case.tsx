@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter, usePathname, useParams } from "next/navigation"
 import { useEffect, useState, useRef } from "react"
 import { getStorage, ref, getDownloadURL } from "firebase/storage"
 import Image from "next/image"
@@ -23,7 +23,7 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel"
-import { ANAMNESIS, ROUTES } from "@/lib/constants"
+import { ANAMNESIS, tenantRoutes } from "@/lib/constants"
 import { Case, Physician } from "@/lib/types/firestore"
 import { storage } from "@/lib/firebase"
 import { Skeleton } from "../ui/skeleton"
@@ -37,6 +37,8 @@ type CaseProps = {
 const CaseComponent: React.FC<CaseProps> = ({ doc, physician }) => {
   const router = useRouter()
   const pathname = usePathname()
+  const { slug } = useParams<{ slug: string }>()
+  const r = tenantRoutes(slug)
   const isClosingRef = useRef(false)
 
   const [imageDialogOpen, setImageDialogOpen] = useState(false)
@@ -46,13 +48,13 @@ const CaseComponent: React.FC<CaseProps> = ({ doc, physician }) => {
 
   // Reset dialog state when pathname changes (but not when we're closing)
   useEffect(() => {
-    if (!isClosingRef.current && pathname.startsWith(ROUTES.PATIENT_CASES)) {
+    if (!isClosingRef.current && pathname.startsWith(r.patientCases)) {
       setIsDialogOpen(true)
     } else {
       // Reset the closing flag for next time
       isClosingRef.current = false
     }
-  }, [pathname])
+  }, [pathname, r.patientCases])
 
   const { data: caseImages = [] } = useQuery({
     queryKey: ["case-images", doc.id],
@@ -116,7 +118,7 @@ const CaseComponent: React.FC<CaseProps> = ({ doc, physician }) => {
           if (!open) {
             isClosingRef.current = true
             setIsDialogOpen(false)
-            router.push(ROUTES.PATIENT_DASHBOARD)
+            router.push(r.patientDashboard)
           }
         }}
       >
@@ -198,7 +200,7 @@ const CaseComponent: React.FC<CaseProps> = ({ doc, physician }) => {
                       </p>
                       <Button variant="secondary" size="lg" asChild>
                         <Link
-                          href="/form"
+                          href={r.patientForm}
                           onClick={() => setIsDialogOpen(false)}
                         >
                           <Plus />

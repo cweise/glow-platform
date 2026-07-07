@@ -4,7 +4,14 @@ import { auth } from "./firebase-admin"
 import { AUTH_ROLES } from "./constants"
 
 export type Session = DecodedIdToken & {
-  role?: keyof typeof AUTH_ROLES
+  /** Rolle aus den Custom Claims. Patienten haben keine Rolle. */
+  role?: (typeof AUTH_ROLES)[keyof typeof AUTH_ROLES]
+  /**
+   * Mandant aus den Custom Claims. Für Personal (physician/assistant/
+   * tenant_owner) gesetzt. Patienten sind praxisübergreifend → kein tenantId.
+   * platform_admin ebenfalls ohne tenantId.
+   */
+  tenantId?: string
 }
 
 export const verifySession = async () => {

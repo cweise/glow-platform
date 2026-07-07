@@ -6,8 +6,54 @@ type WithClientId<T extends "firebase" | "client"> = T extends "client"
   ? { id: string }
   : object
 
+/**
+ * Ein Mandant (Praxis) der Plattform.
+ *
+ * Datenmodell-Konvention (SaaS-Umbau):
+ * - `physicians`, `assistants` und die `cases`-Subcollections tragen ein
+ *   `tenantId`-Feld, das auf `Tenant.id` verweist.
+ * - Zugriff wird über `tenantId` gefiltert (siehe `src/lib/tenant.ts`) und in
+ *   den Firestore-Rules zusätzlich erzwungen.
+ */
+export type Tenant<T extends "firebase" | "client" = "firebase"> = {
+  id: string
+  /** URL-Segment für `/t/{slug}` — plattformweit eindeutig, kleingeschrieben. */
+  slug: string
+  name: string
+  status: "trial" | "active" | "suspended"
+  branding: {
+    displayName: string
+    logoUrl: string | null
+    primaryColor: string | null
+    accentColor: string | null
+  }
+  contact: {
+    email: string
+    phone: string | null
+  }
+  /** Welche Behandlungen die Praxis anbietet (Anamnese step1). */
+  supportedTreatments?: AnamnesisValuesSubmission["step1"]
+  /** uid des tenant_owner. */
+  owner: string
+  stripe?: {
+    /** Express-Connect-Konto der Praxis (Phase 5). */
+    connectAccountId: string | null
+    subscriptionId: string | null
+    plan: string | null
+    /** Provision der Plattform in Basispunkten (z. B. 1000 = 10 %). */
+    commissionBps: number | null
+  }
+  createdAt: T extends "firebase" ? Timestamp : Date
+} & WithClientId<T>
+
 export type Physician<T extends "firebase" | "client" = "firebase"> = {
   id: string
+  /**
+   * Mandant, zu dem diese Person gehört.
+   * Phase 1: optional, damit Bestandscode kompiliert.
+   * Phase 2: verpflichtend + überall gesetzt/gefiltert.
+   */
+  tenantId?: string
   title: string
   firstName: string
   lastName: string
@@ -18,6 +64,8 @@ export type Physician<T extends "firebase" | "client" = "firebase"> = {
 
 export type Assistant<T extends "firebase" | "client" = "firebase"> = {
   id: string
+  /** Mandant. Phase 1 optional, Phase 2 verpflichtend. */
+  tenantId?: string
   title: string
   firstName: string
   lastName: string
@@ -26,6 +74,11 @@ export type Assistant<T extends "firebase" | "client" = "firebase"> = {
 
 export type Case<T extends "firebase" | "client" = "firebase"> = {
   id: string
+  /**
+   * Mandant, dem dieser Fall gehört. Bestimmt, welche Praxis den Fall sieht
+   * und bearbeitet. Phase 1 optional, Phase 2 verpflichtend + überall gefiltert.
+   */
+  tenantId?: string
   patient: {
     id: string
     email: string

@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { firestore } from "@/lib/firebase-admin"
 import { getPhysicianClient } from "@/lib/firebase-data"
 import { verifySession } from "@/lib/session"
-import { AUTH_ROLES, ROUTES } from "@/lib/constants"
+import { AUTH_ROLES, tenantRoutes } from "@/lib/constants"
 import SettingsComponent from "@/components/physician/settings"
 import { Physician } from "@/lib/types/firestore"
 
@@ -10,9 +10,11 @@ export const metadata = {
   title: "Einstellungen - Glow Advice",
 }
 
-const Page = async () => {
+const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  const { slug } = await params
+
   const session = await verifySession()
-  if (!session) redirect(ROUTES.PHYSICIAN_LOGIN)
+  if (!session) redirect(tenantRoutes(slug).physicianLogin)
 
   let physicians: Physician<"client">[] = []
 

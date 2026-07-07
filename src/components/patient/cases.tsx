@@ -5,10 +5,10 @@ import Image from "next/image"
 import { cx } from "class-variance-authority"
 import { Clock, Plus } from "lucide-react"
 import { getDownloadURL, ref } from "firebase/storage"
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { useTransition } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ANAMNESIS, ROUTES } from "@/lib/constants"
+import { ANAMNESIS, tenantRoutes } from "@/lib/constants"
 import { storage } from "@/lib/firebase"
 import { Case, Physician } from "@/lib/types/firestore"
 import ImageReception from "@/assets/reception.jpg"
@@ -26,6 +26,8 @@ const CaseComponent: React.FC<{
   physicians: Physician<"client">[]
 }> = ({ caseDoc, physicians }) => {
   const router = useRouter()
+  const { slug } = useParams<{ slug: string }>()
+  const r = tenantRoutes(slug)
   const [isPending, startTransition] = useTransition()
 
   const physician = physicians.find(
@@ -46,12 +48,12 @@ const CaseComponent: React.FC<{
   return (
     <>
       <Link
-        href={`${ROUTES.PATIENT_CASES}/${caseDoc.id}`}
+        href={`${r.patientCases}/${caseDoc.id}`}
         aria-labelledby={`case-${caseDoc.id}`}
         onClick={(e) => {
           e.preventDefault()
           startTransition(() => {
-            router.push(`${ROUTES.PATIENT_CASES}/${caseDoc.id}`)
+            router.push(`${r.patientCases}/${caseDoc.id}`)
           })
         }}
       >
@@ -164,13 +166,15 @@ const CaseComponent: React.FC<{
 }
 
 const Cases: React.FC<CasesProps> = ({ cases, physicians }) => {
+  const { slug } = useParams<{ slug: string }>()
+  const r = tenantRoutes(slug)
   return (
     <section className="container mb-10">
       <div className="flex items-center justify-between my-4 md:my-8 flex-wrap gap-4">
         {cases.length > 0 && (
           <Button asChild variant="outline">
             <Link
-              href={ROUTES.PATIENT_FORM}
+              href={r.patientForm}
               className="flex items-center gap-2 h-full"
             >
               <Plus />
@@ -202,7 +206,7 @@ const Cases: React.FC<CasesProps> = ({ cases, physicians }) => {
             </p>
             <Button asChild variant={"outline"}>
               <Link
-                href={ROUTES.PATIENT_FORM}
+                href={r.patientForm}
                 className="flex items-center gap-2"
               >
                 <Plus />

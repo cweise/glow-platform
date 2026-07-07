@@ -2,12 +2,12 @@
 
 import { cx } from "class-variance-authority"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { useTransition } from "react"
 import { getDownloadURL, ref } from "firebase/storage"
 import Image from "next/image"
 import { useQuery } from "@tanstack/react-query"
-import { ROUTES } from "@/lib/constants"
+import { tenantRoutes } from "@/lib/constants"
 import { Case as CaseT, Physician } from "@/lib/types/firestore"
 import { storage } from "@/lib/firebase"
 import { LoadingDialog } from "./loading-dialog"
@@ -22,6 +22,8 @@ const CaseItem: React.FC<{
   physicians: Physician<"client">[]
 }> = ({ caseDoc, physicians }) => {
   const router = useRouter()
+  const { slug } = useParams<{ slug: string }>()
+  const r = tenantRoutes(slug)
   const [isPending, startTransition] = useTransition()
 
   const physician = physicians.find(
@@ -41,12 +43,12 @@ const CaseItem: React.FC<{
   return (
     <>
       <Link
-        href={`${ROUTES.PHYSICIAN_CASES}/${caseDoc.id}`}
+        href={`${r.physicianCases}/${caseDoc.id}`}
         aria-labelledby={`case-${caseDoc.id}`}
         onClick={(e) => {
           e.preventDefault()
           startTransition(() => {
-            router.push(`${ROUTES.PHYSICIAN_CASES}/${caseDoc.id}`)
+            router.push(`${r.physicianCases}/${caseDoc.id}`)
           })
         }}
       >
