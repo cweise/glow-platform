@@ -15,12 +15,10 @@ import {
 import { StripeAddressElementChangeEvent } from "@stripe/stripe-js"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { doc, getDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { paymentIntent } from "@/actions/payment-intent"
-import { firestore } from "@/lib/firebase"
+import { checkSelectedPhysician } from "@/actions/check-availability"
 import { AnamnesisValues } from "@/lib/schemas/anamnesis"
-import { getPhysicianClient } from "@/lib/firebase-data"
 import StepContainer from "../step-container"
 
 const publicKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
@@ -70,15 +68,12 @@ const PaymentForm: React.FC<{
           }
 
           // Check if the selected physician is still available and show a warning if not
+          // (serverseitig geprüft, damit der Client keine fremden Praxisdaten liest)
           if (anamnesis.step6.physician) {
-            const physicianDocRef = doc(
-              firestore,
-              "physicians",
+            const { available } = await checkSelectedPhysician(
               anamnesis.step6.physician,
             )
-            const physicianDoc = await getDoc(physicianDocRef)
-            const physician = getPhysicianClient(physicianDoc)
-            if (!physician.available) {
+            if (!available) {
               toast.warning("Ärztin/Arzt nicht mehr verfügbar", {
                 description:
                   "Bitte gehen Sie einen Schritt zurück und wählen eine(n) andere(n) Ärztin/Arzt aus.",

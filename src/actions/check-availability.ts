@@ -1,17 +1,24 @@
 "use server"
 
-import { firestore } from "@/lib/firebase-admin"
+import { availablePhysiciansForTenant, getTenantContext } from "@/lib/tenant"
 
+/**
+ * Prüft, ob die aktuelle Praxis (aus dem Tenant-Kontext des Requests) die
+ * gewählten Behandlungen überhaupt anbietet. Läuft ausschließlich auf den
+ * Ärzt:innen dieser Praxis.
+ */
 export const checkPhysicianAvailability = async (
   selectedTreatments: string[],
 ) => {
   if (selectedTreatments.length === 0) return { ok: true }
 
   try {
-    const physiciansSnapshot = await firestore
-      .collection("physicians")
-      .where("available", "==", true)
-      .get()
+    const tenant = await getTenantContext()
+    if (!tenant) return { ok: false, error: "Praxis nicht gefunden." }
+
+    const physiciansSnapshot = await availablePhysiciansForTenant(
+      tenant.id,
+    ).get()
 
     const availablePhysicians = physiciansSnapshot.docs.filter((doc) => {
       const data = doc.data()
@@ -40,5 +47,27 @@ export const checkPhysicianAvailability = async (
   } catch (error) {
     console.error("Error checking availability:", error)
     return { ok: false, error: "Fehler bei der Überprüfung der Verfügbarkeit." }
+  }
+}
+
+/**
+ * Prüft kurz vor der Zahlung, ob die ausgewählte Ärztin/der ausgewählte Arzt
+ * noch verfügbar ist. Ersetzt den früheren clientseitigen Firestore-Zugriff,
+ * damit Patient:innen die physicians-Collection nicht direkt lesen müssen.
+ */
+export const checkSelectedPhysician = async (physicianId: string) => {
+  try {
+    const tenant = await getTenantContext()
+    if (!tenant) return { ok: false, available: false }
+
+    const snap = await availablePhysiciansForTenant(tenant.id)
+      .where("id", "==", physicianId)
+      .limit(1)
+      .get()
+
+    return { ok: true, available: !snap.empty }
+  } catch (error) {
+    console.error("Error checking selected physician:", error)
+    return { ok: false, available: false }
   }
 }

@@ -1,27 +1,100 @@
 rules_version = '2';
 
+// Multi-Tenant-Rules (Shared Collections + tenantId-Feld).
+//
+// Die Anwendung greift serverseitig über das Admin SDK zu (siehe
+// src/lib/tenant.ts) und filtert dort bereits nach tenantId. Diese Rules sind
+// die zweite Verteidigungslinie für alle direkten Client-Zugriffe.
+//
+// Claims: { role: physician|assistant|tenant_owner|platform_admin, tenantId }
+// Patient:innen sind praxisübergreifend und haben weder role noch tenantId.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper functions
-    function isAuthenticated() {
+
+    // --- Helper -------------------------------------------------------------
+
+    function isSignedIn() {
       return request.auth != null;
     }
-    
-    function isOwnPhysicianProfile(physicianId) {
-      return request.auth.uid == physicianId && 
-             request.auth.token.role == "physician";
+
+    function hasRole(role) {
+      return isSignedIn()
+        && "role" in request.auth.token
+        && request.auth.token.role == role;
     }
-    
-    function idFieldUnchanged() {
-      return request.resource.data.id == resource.data.id;
+
+    /** Mandant aus den Custom Claims, "" wenn nicht gesetzt (z. B. Patient:in). */
+    function claimTenant() {
+      return isSignedIn() && "tenantId" in request.auth.token
+        ? request.auth.token.tenantId
+        : "";
     }
-    
+
+    function isStaff() {
+      return hasRole("physician")
+        || hasRole("assistant")
+        || hasRole("tenant_owner");
+    }
+
+    function isPlatformAdmin() {
+      return hasRole("platform_admin");
+    }
+
+    /** Bindet einen Zugriff an genau den Mandanten aus dem Claim. */
+    function sameTenant(tid) {
+      return claimTenant() != "" && claimTenant() == tid;
+    }
+
+    // --- Mandanten ----------------------------------------------------------
+
+    match /tenants/{tid} {
+      allow read: if isPlatformAdmin() || sameTenant(tid);
+      // Anlegen/Ändern ausschließlich serverseitig (Admin SDK).
+      allow write: if false;
+    }
+
+    // --- Personal -----------------------------------------------------------
+
     match /physicians/{physicianId} {
-      allow read: if isAuthenticated();
-      allow update: if isAuthenticated() && 
-                       (isOwnPhysicianProfile(physicianId) || request.auth.token.role == "assistant") &&
-                       idFieldUnchanged();
+      allow read: if isPlatformAdmin()
+                  || (isStaff() && sameTenant(resource.data.tenantId));
+
+      allow update: if isStaff()
+                    && sameTenant(resource.data.tenantId)
+                    && (
+                      request.auth.uid == physicianId
+                      || hasRole("assistant")
+                      || hasRole("tenant_owner")
+                    )
+                    // Identität und Mandantenbindung sind unveränderlich.
+                    && request.resource.data.id == resource.data.id
+                    && request.resource.data.tenantId == resource.data.tenantId;
+
+      allow create, delete: if false;
     }
+
+    match /assistants/{assistantId} {
+      allow read: if isPlatformAdmin()
+                  || (isStaff() && sameTenant(resource.data.tenantId));
+      allow write: if false;
+    }
+
+    // --- Fälle --------------------------------------------------------------
+
+    match /patients/{patientId}/cases/{caseId} {
+      allow read: if isSignedIn() && (
+        // Patient:innen sehen ihre eigenen Fälle — praxisübergreifend.
+        request.auth.uid == patientId
+        // Personal nur die Fälle der eigenen Praxis.
+        || (isStaff() && sameTenant(resource.data.tenantId))
+        || isPlatformAdmin()
+      );
+      // Fälle werden ausschließlich über Server Actions geschrieben.
+      allow write: if false;
+    }
+
+    // --- Default deny -------------------------------------------------------
 
     match /{document=**} {
       allow read, write: if false;

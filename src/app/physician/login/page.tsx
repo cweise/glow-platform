@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation"
 import Login from "@/components/physician/login"
 import { verifySession } from "@/lib/session"
-import { AUTH_ROLES, tenantRoutes } from "@/lib/constants"
+import { AUTH_ROLES, tenantRoutes, PLATFORM_ROUTES } from "@/lib/constants"
 import { getTenantById } from "@/lib/tenant"
 
 export const metadata = {
@@ -29,7 +29,7 @@ const Page = async () => {
       }
     }
     // Kein Personal / kein gültiger Mandant → zur Plattform-Startseite.
-    return redirect("/")
+    return redirect(PLATFORM_ROUTES.HOME)
   }
 
   return <Login />

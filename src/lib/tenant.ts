@@ -1,8 +1,15 @@
 // Hinweis: Dieses Modul ist serverseitig (importiert firebase-admin & next/headers)
 // und darf nicht in Client-Komponenten importiert werden.
 import { headers } from "next/headers"
+import { notFound, redirect } from "next/navigation"
 import { firestore } from "@/lib/firebase-admin"
-import { TENANT_HEADERS } from "@/lib/constants"
+import {
+  AUTH_ROLES,
+  PLATFORM_ROUTES,
+  TENANT_HEADERS,
+  tenantRoutes,
+} from "@/lib/constants"
+import { Session, verifySession } from "@/lib/session"
 import { Tenant } from "@/lib/types/firestore"
 
 /**
@@ -17,6 +24,10 @@ import { Tenant } from "@/lib/types/firestore"
  */
 
 const TENANTS = "tenants"
+const PHYSICIANS = "physicians"
+const ASSISTANTS = "assistants"
+const PATIENTS = "patients"
+const CASES = "cases"
 
 const tenantFromDoc = (
   doc: FirebaseFirestore.DocumentSnapshot,
@@ -26,9 +37,7 @@ const tenantFromDoc = (
 }
 
 /** Lädt einen Mandanten anhand seines URL-Slugs (/t/{slug}). */
-export const getTenantBySlug = async (
-  slug: string,
-): Promise<Tenant | null> => {
+export const getTenantBySlug = async (slug: string): Promise<Tenant | null> => {
   const snap = await firestore
     .collection(TENANTS)
     .where("slug", "==", slug)
@@ -85,6 +94,67 @@ export const requireTenantContext = async (): Promise<Tenant> => {
 }
 
 // ---------------------------------------------------------------------------
+// Zugriffs-Gates
+// ---------------------------------------------------------------------------
+
+export const isStaffRole = (role?: string) =>
+  role === AUTH_ROLES.physician ||
+  role === AUTH_ROLES.assistant ||
+  role === AUTH_ROLES.tenantOwner
+
+/**
+ * Gate für Personal-Routen unter /t/{slug}/physician.
+ *
+ * Der Mandant wird IMMER aus dem `tenantId`-Custom-Claim aufgelöst, nie aus dem
+ * Pfad. Der Pfad-Slug muss dazu passen — sonst 404. Dadurch kann Personal einer
+ * Praxis die URL einer fremden Praxis aufrufen, ohne deren Daten zu sehen.
+ */
+export const requireStaffTenant = async (
+  slug: string,
+): Promise<{ session: Session; tenant: Tenant }> => {
+  const session = await verifySession()
+  if (!session || !isStaffRole(session.role)) {
+    redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
+  }
+  if (!session.tenantId) {
+    redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
+  }
+
+  const tenant = await getTenantById(session.tenantId)
+  if (!tenant) {
+    redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
+  }
+  // Fremde Praxis in der URL → existiert für diese Person nicht.
+  if (tenant.slug !== slug) notFound()
+
+  return { session, tenant }
+}
+
+/**
+ * Gate für Patienten-Routen unter /t/{slug}.
+ * Patient:innen sind praxisübergreifend (kein tenantId-Claim), der Mandant
+ * kommt daher aus dem Pfad — der Zugriff auf Fälle wird zusätzlich über das
+ * `tenantId`-Feld am Fall geprüft.
+ */
+export const requirePatientTenant = async (
+  slug: string,
+): Promise<{ session: Session; tenant: Tenant }> => {
+  const tenant = await getTenantBySlug(slug)
+  if (!tenant) notFound()
+
+  const session = await verifySession()
+  if (!session) {
+    // Die Praxis ist bekannt → direkt in deren Patienten-Login.
+    redirect(tenantRoutes(slug).patientLogin)
+  }
+  if (isStaffRole(session.role)) {
+    redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
+  }
+
+  return { session, tenant }
+}
+
+// ---------------------------------------------------------------------------
 // Zentrale, mandantengebundene Query-Builder (Admin SDK).
 // Diese kapseln den tenantId-Filter. Pages/Actions greifen ausschließlich
 // hierüber auf mandantengebundene Daten zu.
@@ -92,11 +162,19 @@ export const requireTenantContext = async (): Promise<Tenant> => {
 
 /** Alle Fälle eines Mandanten (über die cases-Subcollections hinweg). */
 export const casesForTenant = (tenantId: string) =>
-  firestore.collectionGroup("cases").where("tenantId", "==", tenantId)
+  firestore.collectionGroup(CASES).where("tenantId", "==", tenantId)
+
+/** Fälle einer/eines Patient:in bei genau einer Praxis. */
+export const patientCasesForTenant = (patientId: string, tenantId: string) =>
+  firestore
+    .collection(PATIENTS)
+    .doc(patientId)
+    .collection(CASES)
+    .where("tenantId", "==", tenantId)
 
 /** Alle Ärzt:innen eines Mandanten. */
 export const physiciansForTenant = (tenantId: string) =>
-  firestore.collection("physicians").where("tenantId", "==", tenantId)
+  firestore.collection(PHYSICIANS).where("tenantId", "==", tenantId)
 
 /** Verfügbare Ärzt:innen eines Mandanten. */
 export const availablePhysiciansForTenant = (tenantId: string) =>
@@ -104,4 +182,56 @@ export const availablePhysiciansForTenant = (tenantId: string) =>
 
 /** Alle Assistent:innen eines Mandanten. */
 export const assistantsForTenant = (tenantId: string) =>
-  firestore.collection("assistants").where("tenantId", "==", tenantId)
+  firestore.collection(ASSISTANTS).where("tenantId", "==", tenantId)
+
+/**
+ * Einzelnen Fall eines Mandanten anhand der fachlichen Fall-ID laden.
+ * Gibt null zurück, wenn der Fall nicht existiert ODER zu einer anderen Praxis
+ * gehört — Aufrufer müssen nicht zwischen beidem unterscheiden.
+ */
+export const findCaseForTenant = async (tenantId: string, caseId: string) => {
+  const snap = await casesForTenant(tenantId)
+    .where("id", "==", caseId)
+    .limit(1)
+    .get()
+  return snap.docs[0] ?? null
+}
+
+/**
+ * Einzelnen Fall einer/eines Patient:in bei einer bestimmten Praxis laden.
+ * Gibt null zurück, wenn der Fall zu einer anderen Praxis gehört.
+ */
+export const findPatientCaseForTenant = async (
+  patientId: string,
+  tenantId: string,
+  caseId: string,
+) => {
+  const doc = await firestore
+    .collection(PATIENTS)
+    .doc(patientId)
+    .collection(CASES)
+    .doc(caseId)
+    .get()
+  if (!doc.exists || doc.data()?.tenantId !== tenantId) return null
+  return doc
+}
+
+/** Einzelne:n Ärzt:in eines Mandanten laden (null bei fremdem Mandanten). */
+export const findPhysicianForTenant = async (
+  tenantId: string,
+  physicianId: string,
+) => {
+  const doc = await firestore.collection(PHYSICIANS).doc(physicianId).get()
+  if (!doc.exists || doc.data()?.tenantId !== tenantId) return null
+  return doc
+}
+
+/** Einzelne:n Assistent:in eines Mandanten laden (null bei fremdem Mandanten). */
+export const findAssistantForTenant = async (
+  tenantId: string,
+  assistantId: string,
+) => {
+  const doc = await firestore.collection(ASSISTANTS).doc(assistantId).get()
+  if (!doc.exists || doc.data()?.tenantId !== tenantId) return null
+  return doc
+}

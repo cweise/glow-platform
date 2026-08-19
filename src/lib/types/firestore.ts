@@ -48,12 +48,8 @@ export type Tenant<T extends "firebase" | "client" = "firebase"> = {
 
 export type Physician<T extends "firebase" | "client" = "firebase"> = {
   id: string
-  /**
-   * Mandant, zu dem diese Person gehört.
-   * Phase 1: optional, damit Bestandscode kompiliert.
-   * Phase 2: verpflichtend + überall gesetzt/gefiltert.
-   */
-  tenantId?: string
+  /** Mandant, zu dem diese Person gehört. Pflicht (Phase 2). */
+  tenantId: string
   title: string
   firstName: string
   lastName: string
@@ -64,8 +60,8 @@ export type Physician<T extends "firebase" | "client" = "firebase"> = {
 
 export type Assistant<T extends "firebase" | "client" = "firebase"> = {
   id: string
-  /** Mandant. Phase 1 optional, Phase 2 verpflichtend. */
-  tenantId?: string
+  /** Mandant, zu dem diese Person gehört. Pflicht (Phase 2). */
+  tenantId: string
   title: string
   firstName: string
   lastName: string
@@ -76,9 +72,9 @@ export type Case<T extends "firebase" | "client" = "firebase"> = {
   id: string
   /**
    * Mandant, dem dieser Fall gehört. Bestimmt, welche Praxis den Fall sieht
-   * und bearbeitet. Phase 1 optional, Phase 2 verpflichtend + überall gefiltert.
+   * und bearbeitet. Pflicht (Phase 2) und in jeder Query gefiltert.
    */
-  tenantId?: string
+  tenantId: string
   patient: {
     id: string
     email: string

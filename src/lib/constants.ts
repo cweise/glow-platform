@@ -18,6 +18,18 @@ export const AUTH_ROLES = {
   tenantOwner: "tenant_owner",
 }
 
+/**
+ * Plattform-Routen (mandantenunabhängig).
+ * Die Logins liegen bewusst außerhalb von /t/{slug}: Personal wird nach der
+ * Anmeldung per tenantId-Claim in die eigene Praxis geroutet.
+ */
+export const PLATFORM_ROUTES = {
+  HOME: "/",
+  PATIENT_LOGIN: "/login",
+  PHYSICIAN_LOGIN: "/physician/login",
+  SELECT_PRACTICE: "/select-practice",
+}
+
 /** URL-Präfix für mandantengebundene Routen: /t/{slug}/... */
 export const TENANT_PATH_PREFIX = "/t"
 

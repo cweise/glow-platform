@@ -2,7 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { verifySession } from "@/lib/session"
 import { getActiveTenants } from "@/lib/tenant"
-import { tenantPath } from "@/lib/constants"
+import { tenantPath, PLATFORM_ROUTES } from "@/lib/constants"
 import { Button } from "@/components/ui/button"
 
 export const metadata = {
@@ -15,7 +15,7 @@ export const metadata = {
  */
 const Page = async () => {
   const session = await verifySession()
-  if (!session) return redirect("/login")
+  if (!session) return redirect(PLATFORM_ROUTES.PATIENT_LOGIN)
 
   const tenants = await getActiveTenants()
 
@@ -30,7 +30,11 @@ const Page = async () => {
         <ul className="flex w-full max-w-md flex-col gap-3">
           {tenants.map((tenant) => (
             <li key={tenant.id}>
-              <Button asChild variant="outline" className="w-full justify-start">
+              <Button
+                asChild
+                variant="outline"
+                className="w-full justify-start"
+              >
                 <Link href={tenantPath(tenant.slug)}>
                   {tenant.branding?.displayName || tenant.name}
                 </Link>

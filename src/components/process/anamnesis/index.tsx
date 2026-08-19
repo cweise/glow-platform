@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { anamnesisFormSchema, AnamnesisValues } from "@/lib/schemas/anamnesis"
 import { checkPhysicianAvailability } from "@/actions/check-availability"
+import { Physician } from "@/lib/types/firestore"
 import { Stepper } from "./stepper"
 import Step1 from "./step-1"
 import Step2 from "./step-2"
@@ -20,8 +21,9 @@ import Step6 from "./step-6"
 
 const Anamnesis: React.FC<{
   active: boolean
+  physicians: Physician<"client">[]
   onSubmit: (values: AnamnesisValues) => void
-}> = ({ active, onSubmit }) => {
+}> = ({ active, physicians, onSubmit }) => {
   const [currentStep, setCurrentStep] = useState(1)
   const [isProcessing, setIsProcessing] = useState(false)
   const totalSteps = 6
@@ -97,7 +99,11 @@ const Anamnesis: React.FC<{
         {currentStep === 5 && (
           <Step5 form={form} onProcessingChange={setIsProcessing} />
         )}
-        <Step6 form={form} className={cx(currentStep !== 6 && "hidden")} />
+        <Step6
+          form={form}
+          physicians={physicians}
+          className={cx(currentStep !== 6 && "hidden")}
+        />
 
         <Button
           type={"button"}

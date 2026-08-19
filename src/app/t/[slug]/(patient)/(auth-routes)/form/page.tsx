@@ -1,15 +1,25 @@
-import { notFound } from "next/navigation"
 import Process from "@/components/process"
-import { verifySession } from "@/lib/session"
+import { getPhysicianClient } from "@/lib/firebase-data"
+import {
+  availablePhysiciansForTenant,
+  requirePatientTenant,
+} from "@/lib/tenant"
 
 export const metadata = {
   title: "Anamnese - Glow Advice",
   description: "Anamneseformular für Patienten",
 }
 
-export default async function Home() {
-  const session = await verifySession()
-  if (!session) notFound()
+const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  const { slug } = await params
+  const { session, tenant } = await requirePatientTenant(slug)
 
-  return <Process session={session} />
+  const physicianDocs = await availablePhysiciansForTenant(tenant.id).get()
+  const physicians = physicianDocs.docs.map((doc) => getPhysicianClient(doc))
+
+  return (
+    <Process session={session} physicians={physicians} tenantId={tenant.id} />
+  )
 }
+
+export default Page

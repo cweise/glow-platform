@@ -1,44 +1,55 @@
 rules_version = '2';
 
+// Storage ist nach Mandant gescoped: Fallbilder liegen unter
+// tenants/{tid}/patients/{uid}/cases/{caseId}/... Damit kann Personal einer
+// Praxis nicht auf die Bilder einer anderen Praxis zugreifen.
+
 service firebase.storage {
   match /b/{bucket}/o {
-    // Helper functions
-    function isAuthenticated() {
+
+    function isSignedIn() {
       return request.auth != null;
     }
-    
-    function isPatient(userId) {
-      return request.auth.uid == userId;
+
+    function hasRole(role) {
+      return isSignedIn()
+        && "role" in request.auth.token
+        && request.auth.token.role == role;
     }
-    
-    function isPhysician() {
-      return request.auth.token.role == "physician";
+
+    function isStaff() {
+      return hasRole("physician")
+        || hasRole("assistant")
+        || hasRole("tenant_owner");
     }
-    
-    function isAssistant() {
-      return request.auth.token.role == "assistant";
+
+    function claimTenant() {
+      return isSignedIn() && "tenantId" in request.auth.token
+        ? request.auth.token.tenantId
+        : "";
     }
-    
-    match /patients/{userId}/cases/{caseId}/{allPaths=**} {
-      allow read, write: if isAuthenticated() && (
-        isPatient(userId) ||
-        isPhysician() ||
-        isAssistant()
+
+    // Fallbilder: Patient:in (eigene) + Personal der zugehörigen Praxis.
+    match /tenants/{tid}/patients/{userId}/cases/{caseId}/{allPaths=**} {
+      allow read, write: if isSignedIn() && (
+        request.auth.uid == userId
+        || (isStaff() && claimTenant() != "" && claimTenant() == tid)
       );
     }
 
-    // Physicians path: read-only for everyone
+    // Profilbilder werden gezielt über die bekannte ID gelesen (kein Listing)
+    // und sind für angemeldete Nutzer:innen lesbar — Patient:innen brauchen sie
+    // bei der Arztauswahl. Schreiben nur serverseitig/über die Konsole.
     match /physicians/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if isSignedIn();
       allow write: if false;
     }
 
-    // Assistants path: read-only for everyone
     match /assistants/{allPaths=**} {
-      allow read: if request.auth != null;
+      allow read: if isSignedIn();
       allow write: if false;
     }
-    
+
     // Deny all other access
     match /{allPaths=**} {
       allow read, write: if false;

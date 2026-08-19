@@ -38,26 +38,23 @@ const main = async () => {
     Object.keys(ANAMNESIS.step1).map((key) => [key, true]),
   )
 
-  await firestore
-    .collection("physicians")
-    .doc(user.uid)
-    .set({
-      id: user.uid,
-      tenantId,
-      title: "Dr. med.",
-      firstName: "Test",
-      lastName: "Ärztin",
-      job: "Dermatologie",
-      available: true,
-      supportedTreatments,
-    })
+  await firestore.collection("physicians").doc(user.uid).set({
+    id: user.uid,
+    tenantId,
+    title: "Dr. med.",
+    firstName: "Test",
+    lastName: "Ärztin",
+    job: "Dermatologie",
+    available: true,
+    supportedTreatments,
+  })
 
   console.log("Test-Arzt angelegt:")
   console.log(`  E-Mail:   ${email}`)
   console.log(`  Passwort: ${password}`)
   console.log(`  uid:      ${user.uid}`)
   console.log(`  tenantId: ${tenantId}`)
-  console.log(`  Login:    /t/demo/physician/login`)
+  console.log(`  Login:    /physician/login (zentral, routet per Claim)`)
   process.exit(0)
 }
 

@@ -15,6 +15,12 @@
     "prismicio-types.d.ts",
     "src/types/shopify/"
   ],
+  "overrides": [
+    {
+      "files": ["src/scripts/**/*.ts"],
+      "rules": { "no-console": "off" }
+    }
+  ],
   "rules": {
     // "tailwindcss/no-custom-classname": [
     //   "warn",

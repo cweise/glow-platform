@@ -10,6 +10,12 @@ import { stripe } from "@/lib/stripe"
 import { firestore, auth } from "@/lib/firebase-admin"
 import { Case } from "@/lib/types/firestore"
 import { verifySession } from "@/lib/session"
+import {
+  assistantsForTenant,
+  availablePhysiciansForTenant,
+  casesForTenant,
+  getTenantContext,
+} from "@/lib/tenant"
 import { from, resend } from "@/lib/resend"
 import CaseSubmitted from "@/emails/case-submitted"
 
@@ -26,6 +32,12 @@ export const submitCase = async (data: {
 }) => {
   const session = await verifySession()
   if (!session) return { ok: false, error: "Unauthorized" }
+
+  // Der Fall gehört immer zu genau der Praxis, unter deren /t/{slug} der
+  // Workflow läuft. Der Slug kommt aus dem von der Middleware gesetzten
+  // Header und ist damit nicht vom Client fälschbar.
+  const tenant = await getTenantContext()
+  if (!tenant) return { ok: false, error: "Praxis nicht gefunden" }
 
   const parsed = anamnesisSubmissionSchema.safeParse(data.anamnesis)
   if (!parsed.success) {
@@ -44,7 +56,7 @@ export const submitCase = async (data: {
     const caseId = paymentIntent.id.slice(3)
 
     const [physicianDocs] = await Promise.all([
-      firestore.collection("physicians").where("available", "==", true).get(),
+      availablePhysiciansForTenant(tenant.id).get(),
     ])
     const physicians = physicianDocs.docs.map((doc) => doc.data())
 
@@ -81,8 +93,7 @@ export const submitCase = async (data: {
       // Find the physician with the least amount of pending cases
       const physicianCaseCounts = await Promise.all(
         suitablePhysicians.map(async (physician) => {
-          const casesSnapshot = await firestore
-            .collectionGroup("cases")
+          const casesSnapshot = await casesForTenant(tenant.id)
             .where("assignedPhysician", "==", physician.id)
             .where("status", "==", "pending")
             .get()
@@ -97,6 +108,7 @@ export const submitCase = async (data: {
 
     const caseObject: Case = {
       id: caseId,
+      tenantId: tenant.id,
       patient: {
         id: session.uid,
         email: data.payment.email,
@@ -135,7 +147,7 @@ export const submitCase = async (data: {
       .map((user) => user.email)
       .filter((email) => email !== undefined)
 
-    const assistantSnapshots = await firestore.collection("assistants").get()
+    const assistantSnapshots = await assistantsForTenant(tenant.id).get()
     const assistantIds = assistantSnapshots.docs.map((doc) => doc.id)
 
     const assistantUsers = await auth.getUsers(

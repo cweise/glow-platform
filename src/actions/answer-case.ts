@@ -1,9 +1,9 @@
 "use server"
 
 import { Timestamp } from "firebase-admin/firestore"
-import { AUTH_ROLES } from "@/lib/constants"
 import { verifySession } from "@/lib/session"
 import { firestore } from "@/lib/firebase-admin"
+import { findCaseForTenant, isStaffRole } from "@/lib/tenant"
 import {
   answerCaseFormSchema,
   AnswerCaseFormValues,
@@ -14,11 +14,7 @@ import PatientCaseCompleted from "@/emails/patient-case-completed"
 
 export const answerCase = async (id: string, data: AnswerCaseFormValues) => {
   const session = await verifySession()
-  if (
-    !session ||
-    (session.role !== AUTH_ROLES.physician &&
-      session.role !== AUTH_ROLES.assistant)
-  ) {
+  if (!session || !isStaffRole(session.role) || !session.tenantId) {
     return { ok: false, error: "Unauthorized" }
   }
 
@@ -29,11 +25,9 @@ export const answerCase = async (id: string, data: AnswerCaseFormValues) => {
     return { ok: false, error: "Invalid data" }
   }
 
-  const casesDocs = await firestore
-    .collectionGroup("cases")
-    .where("id", "==", id)
-    .get()
-  const caseDoc = casesDocs.docs[0]
+  // Nur Fälle der eigenen Praxis sind auffindbar — fremde Fälle verhalten
+  // sich wie nicht existierende.
+  const caseDoc = await findCaseForTenant(session.tenantId, id)
   if (!caseDoc?.exists) {
     return { ok: false, error: "Case not found" }
   }

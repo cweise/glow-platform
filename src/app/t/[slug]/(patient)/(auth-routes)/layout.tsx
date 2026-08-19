@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation"
-import { verifySession } from "@/lib/session"
-import { AUTH_ROLES, tenantRoutes } from "@/lib/constants"
+import { requirePatientTenant } from "@/lib/tenant"
 import Header from "@/components/header"
 
 const Layout = async ({
@@ -13,17 +11,7 @@ const Layout = async ({
   params: Promise<{ slug: string }>
 }>) => {
   const { slug } = await params
-  const r = tenantRoutes(slug)
-
-  const session = await verifySession()
-  if (!session) {
-    redirect(r.patientLogin)
-  } else if (
-    session.role === AUTH_ROLES.physician ||
-    session.role === AUTH_ROLES.assistant
-  ) {
-    redirect(r.physicianDashboard)
-  }
+  const { session } = await requirePatientTenant(slug)
 
   return (
     <>

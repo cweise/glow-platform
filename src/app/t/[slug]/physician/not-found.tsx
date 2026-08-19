@@ -1,19 +1,19 @@
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import Header from "@/components/header"
-import { AUTH_ROLES, tenantRoutes } from "@/lib/constants"
+import { AUTH_ROLES, tenantRoutes, PLATFORM_ROUTES } from "@/lib/constants"
 import { verifySession } from "@/lib/session"
 import { getTenantSlug } from "@/lib/tenant"
 import { Button } from "@/components/ui/button"
 
 const NotFound = async () => {
   const slug = await getTenantSlug()
-  if (!slug) redirect("/")
+  if (!slug) redirect(PLATFORM_ROUTES.HOME)
   const r = tenantRoutes(slug)
 
   const session = await verifySession()
   if (!session) {
-    redirect("/physician/login")
+    redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
   } else if (
     session.role !== AUTH_ROLES.physician &&
     session.role !== AUTH_ROLES.assistant

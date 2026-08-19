@@ -7,9 +7,8 @@ import {
   View,
   StyleSheet,
 } from "@react-pdf/renderer"
-import { firestore } from "@/lib/firebase-admin"
 import { verifySession } from "@/lib/session"
-import { AUTH_ROLES } from "@/lib/constants"
+import { findCaseForTenant, isStaffRole } from "@/lib/tenant"
 import { Case } from "@/lib/types/firestore"
 
 const styles = StyleSheet.create({
@@ -45,21 +44,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const session = await verifySession()
-  if (
-    !session ||
-    (session.role !== AUTH_ROLES.physician &&
-      session.role !== AUTH_ROLES.assistant)
-  ) {
+  if (!session || !isStaffRole(session.role) || !session.tenantId) {
     return new NextResponse("Unauthorized", { status: 401 })
   }
 
+  // Diese Route liegt außerhalb von /t/{slug} — der Mandant kommt daher aus
+  // dem tenantId-Claim. Fälle anderer Praxen sind nicht abrufbar.
   const { id } = await params
-  const caseDocs = await firestore
-    .collectionGroup("cases")
-    .where("id", "==", id)
-    .get()
-
-  const caseDoc = caseDocs.docs[0]
+  const caseDoc = await findCaseForTenant(session.tenantId, id)
   if (!caseDoc?.exists) {
     return new NextResponse("Not Found", { status: 404 })
   }

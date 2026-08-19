@@ -1,11 +1,10 @@
 import { UseFormReturn } from "react-hook-form"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { User, Check } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { getDownloadURL, ref as storageRef } from "firebase/storage"
 import { cx } from "class-variance-authority"
-import { collection, onSnapshot, query, where } from "firebase/firestore"
-import { storage, firestore } from "@/lib/firebase"
+import { storage } from "@/lib/firebase"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
   FormField,
@@ -17,22 +16,23 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { AnamnesisValues } from "@/lib/schemas/anamnesis"
-import { getPhysicianClient } from "@/lib/firebase-data"
 import { Physician } from "@/lib/types/firestore"
 import StepContainer from "../step-container"
 
+/**
+ * Die Auswahlliste kommt serverseitig (tenant-gefiltert) herein — Patient:innen
+ * lesen die physicians-Collection nicht mehr direkt aus dem Client.
+ */
 const Step6: React.FC<{
   form: UseFormReturn<AnamnesisValues>
+  physicians: Physician<"client">[]
   className?: string
-}> = ({ form, className }) => {
+}> = ({ form, physicians, className }) => {
   const selectedPhysician = form.watch("step6.physician")
 
-  const [physicians, setPhysicians] = useState<Physician[]>()
-
   const { data: physicianAvatars = {} } = useQuery({
-    queryKey: ["user-avatar", physicians?.map((p) => p.id)],
+    queryKey: ["user-avatar", physicians.map((p) => p.id)],
     queryFn: async () => {
-      if (!physicians) return {}
       const results = await Promise.all(
         physicians.map(async (physician) => {
           try {
@@ -51,29 +51,14 @@ const Step6: React.FC<{
       })
       return map
     },
-    enabled: !!physicians,
+    enabled: physicians.length > 0,
   })
-
-  useEffect(() => {
-    const physiciansRef = query(
-      collection(firestore, "physicians"),
-      where("available", "==", true),
-    )
-
-    // Fetch physicians
-    const unsubscribe = onSnapshot(physiciansRef, (snapshot) => {
-      const physicians = snapshot.docs.map((doc) => getPhysicianClient(doc))
-      setPhysicians(physicians)
-    })
-
-    return () => unsubscribe()
-  }, [])
 
   // Reset selected physician if not in list (use current form value to avoid stale closure)
   useEffect(() => {
     if (
       selectedPhysician &&
-      !physicians?.some((physician) => physician.id === selectedPhysician)
+      !physicians.some((physician) => physician.id === selectedPhysician)
     ) {
       form.setValue("step6.physician", "")
     }
@@ -170,7 +155,7 @@ const Step6: React.FC<{
                     </button>
 
                     {physicians
-                      ?.filter((physician) => {
+                      .filter((physician) => {
                         if (!physician.supportedTreatments) return true
 
                         const selectedTreatments = Object.entries(

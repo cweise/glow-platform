@@ -24,7 +24,8 @@ const Submission: React.FC<{
     paymentIntentId: string
   }
   session: Session
-}> = ({ anamnesis, payment, session }) => {
+  tenantId: string
+}> = ({ anamnesis, payment, session, tenantId }) => {
   const [progress, setProgress] = useState(0)
   const effectRan = useRef(false)
 
@@ -44,9 +45,11 @@ const Submission: React.FC<{
       for (let index = 0; index < (images?.length || 0); index++) {
         if (!images) break
         const image = images[index]
+        // Mandantengescopeter Pfad — die Storage-Rules binden den Zugriff
+        // an den tenantId-Claim des Personals.
         const storageRef = ref(
           storage,
-          `patients/${session.uid}/cases/${payment.paymentIntentId.slice(3)}/${index + 1}.${image.type.split("/")[1]}`,
+          `tenants/${tenantId}/patients/${session.uid}/cases/${payment.paymentIntentId.slice(3)}/${index + 1}.${image.type.split("/")[1]}`,
         )
         try {
           const imageUploadResult = await uploadBytes(storageRef, image)
@@ -87,7 +90,7 @@ const Submission: React.FC<{
     }
 
     uploadImages()
-  }, [anamnesis, payment, router, session.uid, slug])
+  }, [anamnesis, payment, router, session.uid, slug, tenantId])
 
   return (
     <div className="mt-10 flex flex-col items-center gap-10">

@@ -1,33 +1,29 @@
-import { firestore } from "@/lib/firebase-admin"
-import { getCaseClient, getPhysicianClient } from "@/lib/firebase-data"
 import Cases from "@/components/physician/cases"
+import { getCaseClient, getPhysicianClient } from "@/lib/firebase-data"
+import {
+  casesForTenant,
+  physiciansForTenant,
+  requireStaffTenant,
+} from "@/lib/tenant"
 
 export const metadata = {
   title: "Ärztin/Arzt Dashboard - Glow Advice",
   description: "Ärztin/Arzt Dashboard zum Verwalten von Patientenfällen",
 }
 
-const Page = async () => {
+const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  const { slug } = await params
+  const { tenant } = await requireStaffTenant(slug)
+
   const [physicianDocs, casesDocs] = await Promise.all([
-    firestore.collection("physicians").get(),
-    firestore.collectionGroup("cases").orderBy("createdAt", "desc").get(),
+    physiciansForTenant(tenant.id).get(),
+    casesForTenant(tenant.id).orderBy("createdAt", "desc").get(),
   ])
 
-  const physicians = physicianDocs.docs.map((doc) => {
-    if (!doc.exists) throw new Error(`Physician ${doc.id} not found`)
-    return getPhysicianClient(doc)
-  })
+  const physicians = physicianDocs.docs.map((doc) => getPhysicianClient(doc))
+  const cases = casesDocs.docs.map((doc) => getCaseClient(doc))
 
-  const cases = casesDocs.docs.map((doc) => {
-    if (!doc.exists) throw new Error(`Case ${doc.id} not found`)
-    return getCaseClient(doc)
-  })
-
-  return (
-    <>
-      <Cases cases={cases} physicians={physicians} />
-    </>
-  )
+  return <Cases cases={cases} physicians={physicians} />
 }
 
 export default Page

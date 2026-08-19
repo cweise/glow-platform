@@ -6,11 +6,16 @@ import Payment from "@/components/process/payment"
 import Submission from "@/components/process/submission"
 import { AnamnesisValues } from "@/lib/schemas/anamnesis"
 import { Session } from "@/lib/session"
+import { Physician } from "@/lib/types/firestore"
 import type { StripeAddressElementChangeEvent } from "@stripe/stripe-js"
 
 const Process: React.FC<{
   session: Session
-}> = ({ session }) => {
+  /** Verfügbare Ärzt:innen dieser Praxis (serverseitig tenant-gefiltert). */
+  physicians: Physician<"client">[]
+  /** Mandant, dem der entstehende Fall zugeordnet wird. */
+  tenantId: string
+}> = ({ session, physicians, tenantId }) => {
   const [currentScreen, setCurrentScreen] = useState<
     "anamnesis" | "payment" | "submission"
   >("anamnesis")
@@ -25,6 +30,7 @@ const Process: React.FC<{
     <div className="container py-4">
       <Anamnesis
         active={currentScreen === "anamnesis"}
+        physicians={physicians}
         onSubmit={(values) => {
           setAnamnesis(values)
           setCurrentScreen("payment")
@@ -40,7 +46,12 @@ const Process: React.FC<{
         }}
       />
       {anamnesis && payment && currentScreen === "submission" && (
-        <Submission anamnesis={anamnesis} payment={payment} session={session} />
+        <Submission
+          anamnesis={anamnesis}
+          payment={payment}
+          session={session}
+          tenantId={tenantId}
+        />
       )}
     </div>
   )

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation"
+import { PLATFORM_ROUTES } from "@/lib/constants"
 
 /**
  * Der Personal-Login ist zentral (/physician/login) und routet nach der
@@ -6,7 +7,7 @@ import { redirect } from "next/navigation"
  * praxis-spezifische Login-URL leitet daher dorthin um.
  */
 const Page = async () => {
-  redirect("/physician/login")
+  redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
 }
 
 export default Page
