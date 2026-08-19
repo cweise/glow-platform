@@ -17,7 +17,8 @@ const Page = async ({
       session.role === AUTH_ROLES.physician ||
       session.role === AUTH_ROLES.assistant
     ) {
-      return redirect(r.physicianDashboard)
+      // Personal gehört nicht in den Patienten-Login → zentraler Personal-Login.
+      return redirect("/physician/login")
     } else {
       return redirect(r.patientDashboard)
     }

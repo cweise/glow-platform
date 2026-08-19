@@ -13,7 +13,7 @@ const NotFound = async () => {
 
   const session = await verifySession()
   if (!session) {
-    redirect(r.physicianLogin)
+    redirect("/physician/login")
   } else if (
     session.role !== AUTH_ROLES.physician &&
     session.role !== AUTH_ROLES.assistant

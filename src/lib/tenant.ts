@@ -44,6 +44,17 @@ export const getTenantById = async (id: string): Promise<Tenant | null> => {
   return tenantFromDoc(doc)
 }
 
+/** Alle buchbaren Mandanten (active/trial) — z. B. für die Praxisauswahl. */
+export const getActiveTenants = async (): Promise<Tenant[]> => {
+  const snap = await firestore
+    .collection(TENANTS)
+    .where("status", "in", ["active", "trial"])
+    .get()
+  return snap.docs.map(
+    (doc) => ({ ...(doc.data() as Omit<Tenant, "id">), id: doc.id }) as Tenant,
+  )
+}
+
 /** Liest den von der Middleware gesetzten Tenant-Slug (x-tenant-slug). */
 export const getTenantSlug = async (): Promise<string | null> => {
   const headerStore = await headers()
