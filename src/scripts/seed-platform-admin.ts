@@ -38,7 +38,7 @@ const main = async () => {
   process.exit(0)
 }
 
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
+main().catch(async (err) => {
+  const { reportScriptError } = await import("./script-utils")
+  reportScriptError(err)
 })

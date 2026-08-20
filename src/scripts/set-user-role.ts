@@ -27,7 +27,9 @@ const setUserRole = async () => {
     process.exit(1)
   }
   if (!VALID_ROLES.includes(role)) {
-    console.error(`Ungültige ROLE "${role}". Erlaubt: ${VALID_ROLES.join(", ")}`)
+    console.error(
+      `Ungültige ROLE "${role}". Erlaubt: ${VALID_ROLES.join(", ")}`,
+    )
     process.exit(1)
   }
 
