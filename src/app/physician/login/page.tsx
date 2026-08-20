@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation"
 import Login from "@/components/physician/login"
 import { verifySession } from "@/lib/session"
-import { AUTH_ROLES, tenantRoutes, PLATFORM_ROUTES } from "@/lib/constants"
-import { getTenantById } from "@/lib/tenant"
+import { AUTH_ROLES, PLATFORM_ROUTES, tenantRoutes } from "@/lib/constants"
+import { getTenantById, isStaffRole, isTenantBookable } from "@/lib/tenant"
 
 export const metadata = {
   title: "Personal-Login - Glow Platform",
@@ -18,14 +18,19 @@ export const metadata = {
 const Page = async () => {
   const session = await verifySession()
   if (session) {
-    const isStaff =
-      session.role === AUTH_ROLES.physician ||
-      session.role === AUTH_ROLES.assistant
+    if (session.role === AUTH_ROLES.platformAdmin) {
+      return redirect(PLATFORM_ROUTES.ADMIN)
+    }
 
-    if (isStaff && session.tenantId) {
+    if (isStaffRole(session.role) && session.tenantId) {
       const tenant = await getTenantById(session.tenantId)
       if (tenant) {
-        return redirect(tenantRoutes(tenant.slug).physicianDashboard)
+        // Noch nicht freigeschaltete Praxen sehen nur ihren Antragsstatus.
+        return redirect(
+          isTenantBookable(tenant)
+            ? tenantRoutes(tenant.slug).physicianDashboard
+            : PLATFORM_ROUTES.TENANT_STATUS,
+        )
       }
     }
     // Kein Personal / kein gültiger Mandant → zur Plattform-Startseite.

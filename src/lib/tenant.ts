@@ -2,6 +2,7 @@
 // und darf nicht in Client-Komponenten importiert werden.
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
+import { Timestamp } from "firebase-admin/firestore"
 import { firestore } from "@/lib/firebase-admin"
 import {
   AUTH_ROLES,
@@ -10,7 +11,11 @@ import {
   tenantRoutes,
 } from "@/lib/constants"
 import { Session, verifySession } from "@/lib/session"
-import { Tenant } from "@/lib/types/firestore"
+import {
+  BOOKABLE_TENANT_STATUS,
+  Tenant,
+  TenantStatus,
+} from "@/lib/types/firestore"
 
 /**
  * Tenant-Resolution und zentrale, mandantengebundene Firestore-Zugriffe.
@@ -53,16 +58,41 @@ export const getTenantById = async (id: string): Promise<Tenant | null> => {
   return tenantFromDoc(doc)
 }
 
-/** Alle buchbaren Mandanten (active/trial) — z. B. für die Praxisauswahl. */
+/** Alle buchbaren Mandanten (trial/active) — z. B. für die Praxisauswahl. */
 export const getActiveTenants = async (): Promise<Tenant[]> => {
   const snap = await firestore
     .collection(TENANTS)
-    .where("status", "in", ["active", "trial"])
+    .where("status", "in", BOOKABLE_TENANT_STATUS)
     .get()
   return snap.docs.map(
     (doc) => ({ ...(doc.data() as Omit<Tenant, "id">), id: doc.id }) as Tenant,
   )
 }
+
+/** Alle Mandanten, neueste zuerst — für die Plattform-Verwaltung. */
+export const getAllTenants = async (): Promise<Tenant[]> => {
+  const snap = await firestore
+    .collection(TENANTS)
+    .orderBy("createdAt", "desc")
+    .get()
+  return snap.docs.map(
+    (doc) => ({ ...(doc.data() as Omit<Tenant, "id">), id: doc.id }) as Tenant,
+  )
+}
+
+/** Ist ein Slug noch frei? (Vergleich case-insensitive über kleingeschriebene Slugs.) */
+export const isTenantSlugAvailable = async (slug: string): Promise<boolean> => {
+  const snap = await firestore
+    .collection(TENANTS)
+    .where("slug", "==", slug)
+    .limit(1)
+    .get()
+  return snap.empty
+}
+
+/** Erreichbar für Patient:innen? Nur freigeschaltete Praxen (trial/active). */
+export const isTenantBookable = (tenant: Tenant) =>
+  BOOKABLE_TENANT_STATUS.includes(tenant.status)
 
 /** Liest den von der Middleware gesetzten Tenant-Slug (x-tenant-slug). */
 export const getTenantSlug = async (): Promise<string | null> => {
@@ -127,6 +157,11 @@ export const requireStaffTenant = async (
   // Fremde Praxis in der URL → existiert für diese Person nicht.
   if (tenant.slug !== slug) notFound()
 
+  // Noch nicht freigeschaltet oder gesperrt → Statusseite statt Portal.
+  if (!isTenantBookable(tenant)) {
+    redirect(PLATFORM_ROUTES.TENANT_STATUS)
+  }
+
   return { session, tenant }
 }
 
@@ -140,7 +175,8 @@ export const requirePatientTenant = async (
   slug: string,
 ): Promise<{ session: Session; tenant: Tenant }> => {
   const tenant = await getTenantBySlug(slug)
-  if (!tenant) notFound()
+  // Nicht freigeschaltete Praxen existieren für Patient:innen nicht.
+  if (!tenant || !isTenantBookable(tenant)) notFound()
 
   const session = await verifySession()
   if (!session) {
@@ -152,6 +188,32 @@ export const requirePatientTenant = async (
   }
 
   return { session, tenant }
+}
+
+/**
+ * Gate für die Plattform-Verwaltung. Nur `platform_admin` — die Rolle hat
+ * bewusst keinen tenantId-Claim und ist an keine Praxis gebunden.
+ */
+export const requirePlatformAdmin = async (): Promise<Session> => {
+  const session = await verifySession()
+  if (!session || session.role !== AUTH_ROLES.platformAdmin) {
+    redirect(PLATFORM_ROUTES.PHYSICIAN_LOGIN)
+  }
+  return session
+}
+
+/** Setzt den Status einer Praxis (nur über die Plattform-Verwaltung). */
+export const setTenantStatus = async (
+  tenantId: string,
+  status: TenantStatus,
+) => {
+  await firestore
+    .collection(TENANTS)
+    .doc(tenantId)
+    .update({
+      status,
+      statusUpdatedAt: Timestamp.fromDate(new Date()),
+    })
 }
 
 // ---------------------------------------------------------------------------

@@ -2,6 +2,24 @@ import { Timestamp } from "firebase-admin/firestore"
 import { AnamnesisValuesSubmission } from "@/lib/schemas/anamnesis"
 import { AnswerCaseFormValues } from "../schemas/answer-case"
 
+/**
+ * Lebenszyklus einer Praxis auf der Plattform.
+ * - pending:   registriert, wartet auf Freischaltung durch die Plattform
+ * - trial:     freigeschaltet, Testphase — buchbar
+ * - active:    zahlender Kunde — buchbar
+ * - suspended: vorübergehend gesperrt (z. B. Zahlungsausfall)
+ * - rejected:  Antrag abgelehnt
+ */
+export type TenantStatus =
+  | "pending"
+  | "trial"
+  | "active"
+  | "suspended"
+  | "rejected"
+
+/** Status, in denen eine Praxis für Patient:innen erreichbar ist. */
+export const BOOKABLE_TENANT_STATUS: TenantStatus[] = ["trial", "active"]
+
 type WithClientId<T extends "firebase" | "client"> = T extends "client"
   ? { id: string }
   : object
@@ -20,7 +38,7 @@ export type Tenant<T extends "firebase" | "client" = "firebase"> = {
   /** URL-Segment für `/t/{slug}` — plattformweit eindeutig, kleingeschrieben. */
   slug: string
   name: string
-  status: "trial" | "active" | "suspended"
+  status: TenantStatus
   branding: {
     displayName: string
     logoUrl: string | null
@@ -44,6 +62,8 @@ export type Tenant<T extends "firebase" | "client" = "firebase"> = {
     commissionBps: number | null
   }
   createdAt: T extends "firebase" ? Timestamp : Date
+  /** Wann der Status zuletzt geändert wurde (Freischaltung, Sperrung, …). */
+  statusUpdatedAt?: T extends "firebase" ? Timestamp : Date
 } & WithClientId<T>
 
 export type Physician<T extends "firebase" | "client" = "firebase"> = {

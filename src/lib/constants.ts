@@ -28,6 +28,42 @@ export const PLATFORM_ROUTES = {
   PATIENT_LOGIN: "/login",
   PHYSICIAN_LOGIN: "/physician/login",
   SELECT_PRACTICE: "/select-practice",
+  /** Selbstregistrierung einer Praxis. */
+  REGISTER: "/register",
+  /** Statusseite für Praxen, die noch nicht freigeschaltet sind. */
+  TENANT_STATUS: "/praxis-status",
+  /** Plattform-Verwaltung (nur platform_admin). */
+  ADMIN: "/admin",
+}
+
+/**
+ * Slugs, die nicht als Praxis-Adresse vergeben werden dürfen — teils weil sie
+ * mit Plattform-Routen kollidieren, teils weil sie irreführend wären.
+ */
+export const RESERVED_TENANT_SLUGS = [
+  "admin",
+  "api",
+  "glow",
+  "glow-advice",
+  "glow-platform",
+  "login",
+  "logout",
+  "physician",
+  "praxis",
+  "praxis-status",
+  "register",
+  "select-practice",
+  "support",
+  "t",
+]
+
+/** Anzeigetexte der Praxis-Status (siehe TenantStatus). */
+export const TENANT_STATUS_LABELS = {
+  pending: "Wartet auf Freischaltung",
+  trial: "Testphase",
+  active: "Aktiv",
+  suspended: "Gesperrt",
+  rejected: "Abgelehnt",
 }
 
 /** URL-Präfix für mandantengebundene Routen: /t/{slug}/... */

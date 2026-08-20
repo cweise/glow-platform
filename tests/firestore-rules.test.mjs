@@ -55,6 +55,9 @@ const otherPatient = env.authenticatedContext("pat-2").firestore()
 const platformAdmin = env
   .authenticatedContext("adm", { role: "platform_admin" })
   .firestore()
+const owner = env
+  .authenticatedContext("own-a", { role: "tenant_owner", tenantId: "t1" })
+  .firestore()
 
 const tests = [
   // Personal-Stammdaten
@@ -170,6 +173,23 @@ const tests = [
   [
     "Praxis-Doc per Client schreiben -> deny",
     () => assertFails(updateDoc(doc(physA, "tenants/t1"), { name: "hack" })),
+  ],
+  [
+    "Inhaber:in liest eigene Praxis",
+    () => assertSucceeds(getDoc(doc(owner, "tenants/t1"))),
+  ],
+  [
+    "Inhaber:in liest fremde Praxis -> deny",
+    () => assertFails(getDoc(doc(owner, "tenants/t2"))),
+  ],
+  [
+    "Inhaber:in schaltet eigene Praxis frei -> deny",
+    () =>
+      assertFails(updateDoc(doc(owner, "tenants/t1"), { status: "active" })),
+  ],
+  [
+    "Plattform-Admin liest jede Praxis",
+    () => assertSucceeds(getDoc(doc(platformAdmin, "tenants/t2"))),
   ],
 ]
 
