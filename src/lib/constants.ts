@@ -6,6 +6,8 @@ export const ROUTES = {
   PATIENT_LOGIN: "/login",
   PATIENT_FORM: "/form",
   PATIENT_CASES: "/cases",
+  /** Verwaltungsbereich der Praxis-Inhaber:in. */
+  OWNER: "/owner",
 }
 
 export const AUTH_ROLES = {
@@ -92,6 +94,9 @@ export const tenantRoutes = (slug: string) => ({
   physicianLogin: tenantPath(slug, ROUTES.PHYSICIAN_LOGIN),
   physicianCases: tenantPath(slug, ROUTES.PHYSICIAN_CASES),
   physicianSettings: tenantPath(slug, `${ROUTES.PHYSICIAN_DASHBOARD}/settings`),
+  owner: tenantPath(slug, ROUTES.OWNER),
+  ownerTreatments: tenantPath(slug, `${ROUTES.OWNER}/behandlungen`),
+  ownerTeam: tenantPath(slug, `${ROUTES.OWNER}/team`),
 })
 
 export type TenantRoutes = ReturnType<typeof tenantRoutes>

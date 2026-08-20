@@ -37,6 +37,15 @@ service firebase.storage {
       );
     }
 
+    // Praxis-Branding (Logo). Lesbar für alle Angemeldeten, schreibbar nur von
+    // der Inhaber:in der jeweiligen Praxis.
+    match /tenants/{tid}/branding/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if hasRole("tenant_owner")
+                   && claimTenant() != ""
+                   && claimTenant() == tid;
+    }
+
     // Profilbilder werden gezielt über die bekannte ID gelesen (kein Listing)
     // und sind für angemeldete Nutzer:innen lesbar — Patient:innen brauchen sie
     // bei der Arztauswahl. Schreiben nur serverseitig/über die Konsole.

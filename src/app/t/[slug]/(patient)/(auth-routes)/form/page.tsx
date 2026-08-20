@@ -18,7 +18,14 @@ const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const physicians = physicianDocs.docs.map((doc) => getPhysicianClient(doc))
 
   return (
-    <Process session={session} physicians={physicians} tenantId={tenant.id} />
+    <Process
+      session={session}
+      physicians={physicians}
+      tenantId={tenant.id}
+      offeredTreatments={
+        tenant.supportedTreatments as Record<string, boolean> | undefined
+      }
+    />
   )
 }
 

@@ -22,8 +22,9 @@ import Step6 from "./step-6"
 const Anamnesis: React.FC<{
   active: boolean
   physicians: Physician<"client">[]
+  offeredTreatments?: Record<string, boolean>
   onSubmit: (values: AnamnesisValues) => void
-}> = ({ active, physicians, onSubmit }) => {
+}> = ({ active, physicians, offeredTreatments, onSubmit }) => {
   const [currentStep, setCurrentStep] = useState(1)
   const [isProcessing, setIsProcessing] = useState(false)
   const totalSteps = 6
@@ -92,7 +93,9 @@ const Anamnesis: React.FC<{
           </Button>
         )}
         <Stepper current={currentStep} total={totalSteps} />
-        {currentStep === 1 && <Step1 form={form} />}
+        {currentStep === 1 && (
+          <Step1 form={form} offeredTreatments={offeredTreatments} />
+        )}
         {currentStep === 2 && <Step2 form={form} />}
         {currentStep === 3 && <Step3 form={form} />}
         {currentStep === 4 && <Step4 form={form} />}

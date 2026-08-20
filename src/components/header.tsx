@@ -4,7 +4,7 @@ import { signOut } from "firebase/auth"
 import Link from "next/link"
 import Image from "next/image"
 import { getDownloadURL, ref } from "firebase/storage"
-import { Settings, User, LogOut } from "lucide-react"
+import { Settings, User, LogOut, Building2 } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -69,6 +69,18 @@ const Header: React.FC<{
             </div>
           )}
           <div className="flex items-center gap-2">
+            {session.role === AUTH_ROLES.tenantOwner && (
+              <Button
+                asChild
+                size="icon"
+                variant="secondary"
+                aria-label="Praxisverwaltung"
+              >
+                <Link href={r.owner}>
+                  <Building2 />
+                </Link>
+              </Button>
+            )}
             {user && (
               <Button asChild size="icon" aria-label="Einstellungen">
                 <Link href={r.physicianSettings}>

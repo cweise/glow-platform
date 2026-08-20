@@ -202,6 +202,49 @@ export const requirePlatformAdmin = async (): Promise<Session> => {
   return session
 }
 
+/**
+ * Gate für den Verwaltungsbereich einer Praxis (/t/{slug}/owner).
+ * Nur `tenant_owner` — Ärzt:innen und Assistenz haben dort nichts zu suchen.
+ */
+export const requireTenantOwner = async (
+  slug: string,
+): Promise<{ session: Session; tenant: Tenant }> => {
+  const { session, tenant } = await requireStaffTenant(slug)
+  if (session.role !== AUTH_ROLES.tenantOwner) notFound()
+  return { session, tenant }
+}
+
+/**
+ * Owner-Kontext für Server Actions (ohne Slug, direkt aus dem Claim).
+ * Gibt null zurück, statt umzuleiten — Actions antworten mit einem Fehler.
+ */
+export const getOwnerContext = async (): Promise<{
+  session: Session
+  tenant: Tenant
+} | null> => {
+  const session = await verifySession()
+  if (
+    !session ||
+    session.role !== AUTH_ROLES.tenantOwner ||
+    !session.tenantId
+  ) {
+    return null
+  }
+
+  const tenant = await getTenantById(session.tenantId)
+  if (!tenant || !isTenantBookable(tenant)) return null
+
+  return { session, tenant }
+}
+
+/** Schreibt Teile des Mandanten-Dokuments (nur aus dem Owner-Bereich heraus). */
+export const updateTenant = async (
+  tenantId: string,
+  data: Partial<Omit<Tenant, "id" | "status" | "owner" | "createdAt">>,
+) => {
+  await firestore.collection(TENANTS).doc(tenantId).update(data)
+}
+
 /** Setzt den Status einer Praxis (nur über die Plattform-Verwaltung). */
 export const setTenantStatus = async (
   tenantId: string,

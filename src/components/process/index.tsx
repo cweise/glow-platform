@@ -15,7 +15,9 @@ const Process: React.FC<{
   physicians: Physician<"client">[]
   /** Mandant, dem der entstehende Fall zugeordnet wird. */
   tenantId: string
-}> = ({ session, physicians, tenantId }) => {
+  /** Von der Praxis angebotene Behandlungen (Anamnese-Schritt 1). */
+  offeredTreatments?: Record<string, boolean>
+}> = ({ session, physicians, tenantId, offeredTreatments }) => {
   const [currentScreen, setCurrentScreen] = useState<
     "anamnesis" | "payment" | "submission"
   >("anamnesis")
@@ -31,6 +33,7 @@ const Process: React.FC<{
       <Anamnesis
         active={currentScreen === "anamnesis"}
         physicians={physicians}
+        offeredTreatments={offeredTreatments}
         onSubmit={(values) => {
           setAnamnesis(values)
           setCurrentScreen("payment")

@@ -8,6 +8,7 @@ import {
   registerTenantSchema,
 } from "@/lib/schemas/register-tenant"
 import { isTenantSlugAvailable } from "@/lib/tenant"
+import { ActionResult } from "@/lib/types/action"
 
 /**
  * Selbstregistrierung einer Praxis.
@@ -19,7 +20,9 @@ import { isTenantSlugAvailable } from "@/lib/tenant"
  * Der Owner-Account entsteht sofort (inkl. Claims), damit sich die Praxis
  * anmelden und den Status ihres Antrags sehen kann.
  */
-export const registerTenant = async (data: RegisterTenantValues) => {
+export const registerTenant = async (
+  data: RegisterTenantValues,
+): Promise<ActionResult> => {
   const parsed = registerTenantSchema.safeParse(data)
   if (!parsed.success) {
     return {

@@ -5,6 +5,7 @@ import { AUTH_ROLES, PLATFORM_ROUTES } from "@/lib/constants"
 import { verifySession } from "@/lib/session"
 import { setTenantStatus } from "@/lib/tenant"
 import { TenantStatus } from "@/lib/types/firestore"
+import { ActionResult } from "@/lib/types/action"
 
 /** Status, die aus der Plattform-Verwaltung heraus gesetzt werden dürfen. */
 const ALLOWED: TenantStatus[] = [
@@ -23,7 +24,7 @@ const ALLOWED: TenantStatus[] = [
 export const updateTenantStatus = async (
   tenantId: string,
   status: TenantStatus,
-) => {
+): Promise<ActionResult> => {
   const session = await verifySession()
   if (!session || session.role !== AUTH_ROLES.platformAdmin) {
     return { ok: false, error: "Unauthorized" }
