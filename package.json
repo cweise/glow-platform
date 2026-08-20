@@ -8,11 +8,11 @@
     "start": "next start",
     "lint": "next lint",
     "prepare": "husky",
-    "emulators": "firebase emulators:start --import=./emulators-data --export-on-exit",
+    "emulators": "firebase emulators:start --project demo-glow-platform --import=./emulators-data --export-on-exit",
     "email:build": "email build",
     "email:dev": "email dev --dir src/emails",
     "email:export": "email export",
-    "test:rules": "firebase emulators:exec --only firestore \"node tests/firestore-rules.test.mjs\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-glow-platform \"node tests/firestore-rules.test.mjs\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
