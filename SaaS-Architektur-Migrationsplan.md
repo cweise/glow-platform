@@ -78,9 +78,9 @@ tenants/{tenantId}
 physicians/{uid}                    → { ...Physician, tenantId }
 assistants/{uid}                    → { ...Assistant, tenantId }
 patients/{patientId}/cases/{caseId} → { ...Case, tenantId }          // Ownership via Pfad (patientId), nicht via Datenfeld
-patientTenants/{uid}_{tenantId}   (optional)          // „welche Praxen nutzt dieser Patient"
+patientTenants/{uid}_{tenantId}                       // „welche Praxen nutzt dieser Patient"
 ```
-> `Case`, `Physician`, `Assistant` (`src/lib/types/firestore.ts`) bekommen ein Pflichtfeld `tenantId`. `Case` liegt als **Subcollection unter `patients/{patientId}`**, nicht top-level: Ownership-Checks werden dadurch trivial über den Pfad (`request.auth.uid == patientId`) statt über ein manipulierbares `patient.id`-Feld geprüft. Die Personal-Sicht auf alle Fälle einer Praxis läuft über eine `collectionGroup("cases")`-Query mit `tenantId`-Filter (siehe `casesForTenant` in `src/lib/tenant.ts`). `supportedTreatments` zieht auf Tenant-Ebene (welche Behandlungen bietet die Praxis an). Ein optionaler `patientTenants`-Eintrag erleichtert das Auflisten „meiner Praxen" für Multi-Praxis-Patient:innen — noch nicht implementiert.
+> `Case`, `Physician`, `Assistant` (`src/lib/types/firestore.ts`) bekommen ein Pflichtfeld `tenantId`. `Case` liegt als **Subcollection unter `patients/{patientId}`**, nicht top-level: Ownership-Checks werden dadurch trivial über den Pfad (`request.auth.uid == patientId`) statt über ein manipulierbares `patient.id`-Feld geprüft. Die Personal-Sicht auf alle Fälle einer Praxis läuft über eine `collectionGroup("cases")`-Query mit `tenantId`-Filter (siehe `casesForTenant` in `src/lib/tenant.ts`). `supportedTreatments` zieht auf Tenant-Ebene (welche Behandlungen bietet die Praxis an). `patientTenants` wird bei jedem Fall per Upsert aktualisiert (`recordPatientTenant` in `src/lib/tenant.ts`, aufgerufen aus `submit-case.ts`) — die Datengrundlage für eine künftige „Meine Praxen"-Übersicht steht, eine UI dafür gibt es noch nicht.
 
 ### 4.3 Storage (gescoped)
 ```

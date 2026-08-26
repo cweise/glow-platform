@@ -1,6 +1,20 @@
 {
   "indexes": [
     {
+      "collectionGroup": "patientTenants",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "patientId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "lastCaseAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "cases",
       "queryScope": "COLLECTION_GROUP",
       "fields": [

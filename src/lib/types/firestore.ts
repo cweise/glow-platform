@@ -88,6 +88,26 @@ export type Assistant<T extends "firebase" | "client" = "firebase"> = {
   job: string
 } & WithClientId<T>
 
+/**
+ * Verknüpfung Patient:in ↔ Praxis — welche Praxen hat eine/ein Patient:in
+ * schon genutzt. Dient der „Meine Praxen"-Übersicht für Multi-Praxis-
+ * Patient:innen (Patienten-Accounts sind praxisübergreifend, siehe `Case`).
+ *
+ * Dokument-ID: `{patientId}_{tenantId}` (siehe `patientTenantDocId` in
+ * `src/lib/tenant.ts`) — macht das Dokument pro Patient:in/Praxis eindeutig
+ * und erlaubt ein Upsert ohne vorherige Query.
+ */
+export type PatientTenant<T extends "firebase" | "client" = "firebase"> = {
+  id: string
+  patientId: string
+  tenantId: string
+  /** Für Anzeige/Verlinkung ohne Zusatz-Read auf `tenants/{tenantId}`. */
+  tenantSlug: string
+  tenantName: string
+  firstCaseAt: T extends "firebase" ? Timestamp : Date
+  lastCaseAt: T extends "firebase" ? Timestamp : Date
+} & WithClientId<T>
+
 export type Case<T extends "firebase" | "client" = "firebase"> = {
   id: string
   /**

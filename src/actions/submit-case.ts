@@ -15,6 +15,7 @@ import {
   availablePhysiciansForTenant,
   casesForTenant,
   getTenantContext,
+  recordPatientTenant,
 } from "@/lib/tenant"
 import { from, resend } from "@/lib/resend"
 import CaseSubmitted from "@/emails/case-submitted"
@@ -128,6 +129,13 @@ export const submitCase = async (data: {
       .collection("cases")
       .doc(caseId)
       .set(caseObject)
+
+    // „Meine Praxen"-Verknüpfung — darf den Fall nicht scheitern lassen.
+    try {
+      await recordPatientTenant(session.uid, tenant)
+    } catch (error) {
+      console.error(error)
+    }
 
     const physicianUser = await auth.getUser(assignedPhysician)
     if (!physicianUser.email)
