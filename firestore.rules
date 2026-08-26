@@ -94,6 +94,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // --- Meine Praxen (patientTenants) ---------------------------------------
+
+    match /patientTenants/{docId} {
+      // Patient:in sieht nur die eigenen Verknüpfungen.
+      allow read: if isSignedIn() && request.auth.uid == resource.data.patientId;
+      // Wird ausschließlich serverseitig beim Fall-Anlegen geschrieben.
+      allow write: if false;
+    }
+
     // --- Default deny -------------------------------------------------------
 
     match /{document=**} {

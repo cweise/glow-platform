@@ -13,6 +13,7 @@ import {
 import { Session, verifySession } from "@/lib/session"
 import {
   BOOKABLE_TENANT_STATUS,
+  PatientTenant,
   Tenant,
   TenantStatus,
 } from "@/lib/types/firestore"
@@ -33,6 +34,7 @@ const PHYSICIANS = "physicians"
 const ASSISTANTS = "assistants"
 const PATIENTS = "patients"
 const CASES = "cases"
+const PATIENT_TENANTS = "patientTenants"
 
 const tenantFromDoc = (
   doc: FirebaseFirestore.DocumentSnapshot,
@@ -339,4 +341,56 @@ export const findAssistantForTenant = async (
   const doc = await firestore.collection(ASSISTANTS).doc(assistantId).get()
   if (!doc.exists || doc.data()?.tenantId !== tenantId) return null
   return doc
+}
+
+// ---------------------------------------------------------------------------
+// „Meine Praxen" (patientTenants) — welche Praxen hat eine/ein Patient:in
+// schon genutzt. Wird bei jedem Fall aktualisiert (siehe submit-case.ts).
+// ---------------------------------------------------------------------------
+
+/** Deterministische Dokument-ID — erlaubt Upsert ohne vorherige Query. */
+export const patientTenantDocId = (patientId: string, tenantId: string) =>
+  `${patientId}_${tenantId}`
+
+/**
+ * Merkt sich, dass eine/ein Patient:in bei dieser Praxis einen Fall hat.
+ * Upsert: legt den Verknüpfungs-Eintrag beim ersten Fall an, aktualisiert
+ * sonst nur `lastCaseAt`. Wird serverseitig direkt nach dem Anlegen eines
+ * Falls aufgerufen — Fehler hier dürfen den Fall selbst nicht verhindern.
+ */
+export const recordPatientTenant = async (
+  patientId: string,
+  tenant: Pick<Tenant, "id" | "slug" | "name">,
+) => {
+  const now = Timestamp.fromDate(new Date())
+  const ref = firestore
+    .collection(PATIENT_TENANTS)
+    .doc(patientTenantDocId(patientId, tenant.id))
+
+  await firestore.runTransaction(async (tx) => {
+    const existing = await tx.get(ref)
+    tx.set(ref, {
+      patientId,
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      tenantName: tenant.name,
+      firstCaseAt: existing.exists ? existing.data()?.firstCaseAt : now,
+      lastCaseAt: now,
+    } satisfies Omit<PatientTenant, "id">)
+  })
+}
+
+/** Alle Praxen, bei denen eine/ein Patient:in schon einen Fall hatte. */
+export const patientTenantsFor = async (
+  patientId: string,
+): Promise<PatientTenant[]> => {
+  const snap = await firestore
+    .collection(PATIENT_TENANTS)
+    .where("patientId", "==", patientId)
+    .orderBy("lastCaseAt", "desc")
+    .get()
+  return snap.docs.map(
+    (doc) =>
+      ({ ...(doc.data() as Omit<PatientTenant, "id">), id: doc.id }) as PatientTenant,
+  )
 }
