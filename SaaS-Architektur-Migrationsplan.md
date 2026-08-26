@@ -75,12 +75,12 @@ tenants/{tenantId}
   ├─ mail: { fromName, replyTo }
   └─ owner: uid
 
-physicians/{uid}     → { ...Physician, tenantId }
-assistants/{uid}     → { ...Assistant, tenantId }
-cases/{caseId}       → { ...Case, tenantId }          // patient.id = Owner
+physicians/{uid}                    → { ...Physician, tenantId }
+assistants/{uid}                    → { ...Assistant, tenantId }
+patients/{patientId}/cases/{caseId} → { ...Case, tenantId }          // Ownership via Pfad (patientId), nicht via Datenfeld
 patientTenants/{uid}_{tenantId}   (optional)          // „welche Praxen nutzt dieser Patient"
 ```
-> `Case`, `Physician`, `Assistant` (`src/lib/types/firestore.ts`) bekommen ein Pflichtfeld `tenantId`. `supportedTreatments` zieht auf Tenant-Ebene (welche Behandlungen bietet die Praxis an). Ein optionaler `patientTenants`-Eintrag erleichtert das Auflisten „meiner Praxen" für Multi-Praxis-Patient:innen.
+> `Case`, `Physician`, `Assistant` (`src/lib/types/firestore.ts`) bekommen ein Pflichtfeld `tenantId`. `Case` liegt als **Subcollection unter `patients/{patientId}`**, nicht top-level: Ownership-Checks werden dadurch trivial über den Pfad (`request.auth.uid == patientId`) statt über ein manipulierbares `patient.id`-Feld geprüft. Die Personal-Sicht auf alle Fälle einer Praxis läuft über eine `collectionGroup("cases")`-Query mit `tenantId`-Filter (siehe `casesForTenant` in `src/lib/tenant.ts`). `supportedTreatments` zieht auf Tenant-Ebene (welche Behandlungen bietet die Praxis an). Ein optionaler `patientTenants`-Eintrag erleichtert das Auflisten „meiner Praxen" für Multi-Praxis-Patient:innen — noch nicht implementiert.
 
 ### 4.3 Storage (gescoped)
 ```
@@ -111,15 +111,15 @@ Shared Collections → jede Regel prüft `tenantId` **und** Ownership. Skizze:
 function tid() { return request.auth.token.tenantId; }
 function role() { return request.auth.token.role; }
 
-match /cases/{caseId} {
-  // Patient sieht eigene Fälle (praxisübergreifend), Personal die der eigenen Praxis
-  allow read: if request.auth.uid == resource.data.patient.id
+match /patients/{patientId}/cases/{caseId} {
+  // Patient sieht eigene Fälle (praxisübergreifend, Ownership via Pfad),
+  // Personal nur die Fälle der eigenen Praxis (via tenantId-Feld am Fall).
+  allow read: if request.auth.uid == patientId
             || (resource.data.tenantId == tid() &&
                 (role() == "physician" || role() == "assistant" || role() == "tenant_owner"))
             || role() == "platform_admin";
-  allow update: if resource.data.tenantId == tid() &&
-                   (role() == "physician" || role() == "assistant");
-  // create läuft serverseitig über das Admin SDK (umgeht Rules) → dort tenantId setzen
+  // Fälle werden ausschließlich über Server Actions geschrieben (Admin SDK, umgeht Rules).
+  allow write: if false;
 }
 
 match /physicians/{uid} {
@@ -171,7 +171,7 @@ Storage-Rules analog mit `tenantId` im Pfad. **Kritisch:** Custom Claims müssen
 
 Da **neues Firebase-Projekt**: kontrollierter Umzug statt In-Place.
 1. Tenant-Dokument für die bestehende Praxis im neuen Projekt anlegen.
-2. Migrationsskript: `physicians`, `assistants`, `cases` ins neue Projekt kopieren, jeweils `tenantId = tid0` setzen; Storage-Objekte unter `tenants/{tid0}/…` umhängen.
+2. Migrationsskript: `physicians`, `assistants` sowie die `cases`-Subcollections unter `patients/{patientId}/cases` ins neue Projekt kopieren, jeweils `tenantId = tid0` setzen; Storage-Objekte unter `tenants/{tid0}/…` umhängen.
 3. Custom Claims aller bestehenden Personal-User um `tenantId = tid0` ergänzen (im neuen Projekt neu anlegen/migrieren).
 4. Stripe: bestehende Historie bleibt; für die Praxis ein Express-Connect-Konto anlegen, künftige Zahlungen laufen als Destination Charges mit automatischer Auszahlung.
 5. Cutover planen (keine offenen Fälle verlieren, Parallelbetrieb bis Freigabe).
