@@ -5,8 +5,8 @@ import { PLATFORM_ROUTES } from "@/lib/constants"
 import { isStaffRole } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Praxis registrieren - Glow Platform",
-  description: "Registrieren Sie Ihre Praxis auf der Glow Platform",
+  title: "Praxis registrieren",
+  description: "Registrieren Sie Ihre Praxis auf der Glow-Plattform",
 }
 
 const Page = async () => {

@@ -16,7 +16,9 @@ import {
   casesForTenant,
   getTenantContext,
 } from "@/lib/tenant"
-import { from, resend } from "@/lib/resend"
+import { fromFor, resend } from "@/lib/resend"
+import { absoluteUrl, toTenantBranding } from "@/lib/branding"
+import { tenantRoutes } from "@/lib/constants"
 import CaseSubmitted from "@/emails/case-submitted"
 
 const resendApiKey = process.env.RESEND_API_KEY
@@ -161,12 +163,16 @@ export const submitCase = async (data: {
       ? process.env.CASE_ADDITIONAL_EMAILS.split(",").map((e) => e.trim())
       : []
 
+    const branding = toTenantBranding(tenant)
     const { error } = await resend.emails.send({
-      from,
+      from: fromFor(branding),
       to: [physicianUser.email],
       cc: [...otherPhysicianEmails, ...assistantEmails, ...additionalEmails],
       subject: `Neuer Fall`,
-      react: CaseSubmitted({}),
+      react: CaseSubmitted({
+        branding,
+        dashboardUrl: absoluteUrl(tenantRoutes(tenant.slug).physicianDashboard),
+      }),
     })
 
     if (error) {

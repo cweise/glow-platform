@@ -13,7 +13,7 @@ import { logout } from "@/actions/logout"
 import { Session } from "@/lib/session"
 import { AUTH_ROLES, tenantRoutes } from "@/lib/constants"
 import { Physician, Assistant } from "@/lib/types/firestore"
-import Logo from "@/assets/logo.svg"
+import { useTenantBranding } from "@/components/tenant-branding-provider"
 
 const Header: React.FC<{
   session: Session
@@ -21,6 +21,7 @@ const Header: React.FC<{
   slug: string
 }> = ({ session, user, slug }) => {
   const r = tenantRoutes(slug)
+  const branding = useTenantBranding()
   const { data: avatar } = useQuery({
     queryKey: ["user-avatar", user?.id],
     queryFn: async () => {
@@ -50,7 +51,21 @@ const Header: React.FC<{
               : "Dashboard"
           }
         >
-          <Image src={Logo} alt="Logo" className="w-40 md:w-50" unoptimized />
+          {branding.logoUrl ? (
+            <Image
+              src={branding.logoUrl}
+              alt={`Logo ${branding.name}`}
+              width={200}
+              height={64}
+              className="h-10 md:h-14 w-auto max-w-40 md:max-w-50 object-contain object-left"
+              unoptimized
+              priority
+            />
+          ) : (
+            <span className="text-xl md:text-2xl font-semibold text-neutral-800">
+              {branding.name}
+            </span>
+          )}
         </Link>
         <div className="flex items-center gap-4 md:gap-8">
           {user && (

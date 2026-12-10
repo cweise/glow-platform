@@ -15,6 +15,7 @@ import {
 import { submitCase } from "@/actions/submit-case"
 import { Session } from "@/lib/session"
 import { tenantRoutes } from "@/lib/constants"
+import { useTenantBranding } from "@/components/tenant-branding-provider"
 
 const Submission: React.FC<{
   anamnesis: AnamnesisValues
@@ -31,6 +32,7 @@ const Submission: React.FC<{
 
   const router = useRouter()
   const { slug } = useParams<{ slug: string }>()
+  const { contactEmail } = useTenantBranding()
 
   useEffect(() => {
     // Prevent effect from running more than once in development due to React strict mode
@@ -79,7 +81,9 @@ const Submission: React.FC<{
       if (!submitCaseRes.ok || !allImagesUploaded) {
         toast.error("Fehler beim Übermitteln Ihrer Daten", {
           description:
-            "Ihre Zahlung war erfolgreich aber ein Fehler ist aufgetreten beim Übermitteln Ihrer Anamnesedaten an uns. Bitte kontaktieren Sie uns direkt unter info@glow-advice.com mit Angabe dieser Zahlungsreferenz: " +
+            "Ihre Zahlung war erfolgreich aber ein Fehler ist aufgetreten beim Übermitteln Ihrer Anamnesedaten an uns. Bitte kontaktieren Sie uns direkt unter " +
+            contactEmail +
+            " mit Angabe dieser Zahlungsreferenz: " +
             payment.paymentIntentId,
           duration: 20000,
         })
@@ -90,7 +94,7 @@ const Submission: React.FC<{
     }
 
     uploadImages()
-  }, [anamnesis, payment, router, session.uid, slug, tenantId])
+  }, [anamnesis, contactEmail, payment, router, session.uid, slug, tenantId])
 
   return (
     <div className="mt-10 flex flex-col items-center gap-10">

@@ -2,7 +2,7 @@ import BrandingForm from "@/components/owner/branding-form"
 import { requireTenantOwner } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Praxis & Branding - Glow Advice",
+  title: "Praxis & Branding",
 }
 
 const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {
@@ -17,6 +17,7 @@ const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {
           name: tenant.name,
           displayName: tenant.branding.displayName,
           logoUrl: tenant.branding.logoUrl ?? "",
+          heroImageUrl: tenant.branding.heroImageUrl ?? "",
           primaryColor: tenant.branding.primaryColor ?? "",
           accentColor: tenant.branding.accentColor ?? "",
           contactEmail: tenant.contact.email,

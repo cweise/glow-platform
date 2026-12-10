@@ -42,6 +42,8 @@ export type Tenant<T extends "firebase" | "client" = "firebase"> = {
   branding: {
     displayName: string
     logoUrl: string | null
+    /** Titelbild für die Begrüßung im Patienten-Dashboard (Phase 4). */
+    heroImageUrl?: string | null
     primaryColor: string | null
     accentColor: string | null
   }

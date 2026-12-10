@@ -4,7 +4,7 @@ import { verifySession } from "@/lib/session"
 import { AUTH_ROLES, PLATFORM_ROUTES } from "@/lib/constants"
 
 export const metadata = {
-  title: "Login - Glow Platform",
+  title: "Login",
   description: "Zentraler Login für Patient:innen",
 }
 

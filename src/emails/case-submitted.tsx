@@ -12,14 +12,26 @@ import Logo from "./components/logo"
 import Layout from "./components/layout"
 import { button } from "./lib/classes"
 import { getLocalImageSrc } from "./lib/utils"
+import {
+  brandButtonStyle,
+  EmailBranding,
+  PREVIEW_BRANDING,
+} from "./lib/branding"
 
-type CaseSubmittedProps = object
+type CaseSubmittedProps = {
+  branding: EmailBranding
+  /** Absoluter Link ins Praxis-Portal (/t/{slug}/physician). */
+  dashboardUrl: string
+}
 
-export const CaseSubmitted = ({}: CaseSubmittedProps) => (
-  <Layout>
+export const CaseSubmitted = ({
+  branding,
+  dashboardUrl,
+}: CaseSubmittedProps) => (
+  <Layout branding={branding}>
     <Section className="bg-white">
       <Container className="max-w-[343px] px-2">
-        <Logo />
+        <Logo branding={branding} />
         <Row>
           <Column align="center">
             <Img
@@ -39,14 +51,15 @@ export const CaseSubmitted = ({}: CaseSubmittedProps) => (
             Sie haben einen neuen Fall
           </Heading>
           <Text className="text-neutral-500 text-base text-center">
-            Sie müssen sich bei GlowAdvice einloggen, um alle neuen Nachrichten
-            zu sehen
+            Melden Sie sich im Praxis-Portal von {branding.name} an, um den Fall
+            zu sehen.
           </Text>
           <Row className="mt-6 mb-10">
             <Column align="center">
               <Button
-                href="https://glow-advice.com/physician"
+                href={dashboardUrl}
                 className={button.default}
+                style={brandButtonStyle(branding)}
               >
                 Zum Dashboard
               </Button>
@@ -58,6 +71,9 @@ export const CaseSubmitted = ({}: CaseSubmittedProps) => (
   </Layout>
 )
 
-CaseSubmitted.PreviewProps = {} as CaseSubmittedProps
+CaseSubmitted.PreviewProps = {
+  branding: PREVIEW_BRANDING,
+  dashboardUrl: "https://example.com/t/praxis-muster/physician",
+} as CaseSubmittedProps
 
 export default CaseSubmitted

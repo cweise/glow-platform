@@ -41,6 +41,8 @@ import {
   AnswerCaseFormValues,
 } from "@/lib/schemas/answer-case"
 import { answerCase } from "@/actions/answer-case"
+import { answerTemplate } from "@/lib/answer-template"
+import { useTenantBranding } from "@/components/tenant-branding-provider"
 import { Assistant, Case, Physician } from "@/lib/types/firestore"
 import { storage } from "@/lib/firebase"
 import { Textarea } from "../ui/textarea"
@@ -177,13 +179,21 @@ const CaseComponent: React.FC<CaseProps> = ({
     }
   }
 
+  const branding = useTenantBranding()
   const form = useForm<AnswerCaseFormValues>({
     resolver: zodResolver(answerCaseFormSchema),
     defaultValues: {
       title: caseDoc.answer?.title || "",
       recommendedAction:
         caseDoc.answer?.recommendedAction ||
-        `\n\nFür eine Terminvereinbarung melden Sie sich gerne telefonisch unter der Nummer: 0441/219140 \n\nMit freundlichen Grüßen \n${assignedPhysician ? `${assignedPhysician.title ? `${assignedPhysician.title} ` : ""}${assignedPhysician.firstName} ${assignedPhysician.lastName}` : "Arzt/Ärztin"} \n\nZentrum für Hautästhetik und Lasermedizin`,
+        answerTemplate({
+          physicianName: assignedPhysician
+            ? `${assignedPhysician.title ? `${assignedPhysician.title} ` : ""}${assignedPhysician.firstName} ${assignedPhysician.lastName}`
+            : "Arzt/Ärztin",
+          practiceName: branding.name,
+          phone: branding.contactPhone,
+          email: branding.contactEmail,
+        }),
       treatmentsRequired: caseDoc.answer?.treatmentsRequired || "",
       estimatedCosts: caseDoc.answer?.estimatedCosts || "",
     },

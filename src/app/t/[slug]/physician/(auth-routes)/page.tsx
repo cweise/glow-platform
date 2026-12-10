@@ -7,7 +7,7 @@ import {
 } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Ärztin/Arzt Dashboard - Glow Advice",
+  title: "Ärztin/Arzt Dashboard",
   description: "Ärztin/Arzt Dashboard zum Verwalten von Patientenfällen",
 }
 

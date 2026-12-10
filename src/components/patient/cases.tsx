@@ -11,7 +11,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ANAMNESIS, tenantRoutes } from "@/lib/constants"
 import { storage } from "@/lib/firebase"
 import { Case, Physician } from "@/lib/types/firestore"
-import ImageReception from "@/assets/reception.jpg"
+import { useTenantBranding } from "@/components/tenant-branding-provider"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
 import { LoadingDialog } from "./loading-dialog"
@@ -167,6 +167,7 @@ const CaseComponent: React.FC<{
 
 const Cases: React.FC<CasesProps> = ({ cases, physicians }) => {
   const { slug } = useParams<{ slug: string }>()
+  const branding = useTenantBranding()
   const r = tenantRoutes(slug)
   return (
     <section className="container mb-10">
@@ -186,16 +187,19 @@ const Cases: React.FC<CasesProps> = ({ cases, physicians }) => {
 
       {cases.length === 0 && (
         <article className="rounded-2xl overflow-hidden mb-8 relative">
-          <Image
-            src={ImageReception}
-            alt="Zentrum für Hautästhetik - das Team"
-            className="max-h-[250px] md:min-h-[400px] md:max-h-[450px] w-full object-cover"
-            quality={100}
-            sizes="(max-width: 1248px) 100vw, 1248px"
-          />
+          {branding.heroImageUrl && (
+            <Image
+              src={branding.heroImageUrl}
+              alt={`${branding.name} – das Team`}
+              width={1248}
+              height={450}
+              className="max-h-[250px] md:min-h-[400px] md:max-h-[450px] w-full object-cover"
+              unoptimized
+            />
+          )}
           <div className="bg-neutral-100 top-0 left-0 bottom-0 flex flex-col p-6 lg:p-8 items-start justify-center">
             <h2 className="text-2xl font-semibold text-neutral-800 mb-4">
-              Willkommen im Zentrum für Hautästhetik
+              Willkommen bei {branding.name}
             </h2>
             <p className="text-neutral-600 leading-relaxed text-balance mb-6">
               Schön, dass Sie sich mit Ihrem Anliegen an uns wenden. Unser
@@ -205,10 +209,7 @@ const Cases: React.FC<CasesProps> = ({ cases, physicians }) => {
               passenden Behandlungsplan.
             </p>
             <Button asChild variant={"outline"}>
-              <Link
-                href={r.patientForm}
-                className="flex items-center gap-2"
-              >
+              <Link href={r.patientForm} className="flex items-center gap-2">
                 <Plus />
                 Ersten Fall erstellen
               </Link>

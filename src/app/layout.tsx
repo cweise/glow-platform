@@ -12,8 +12,8 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: "Glow Advice",
-  description: "Anamnesebogen für neue Patienten im Zentrum für Hautästhetik",
+  title: { template: "%s - Glow", default: "Glow" },
+  description: "Online-Erstberatung in der ästhetischen Medizin",
 }
 
 export default function RootLayout({

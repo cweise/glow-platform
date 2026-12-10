@@ -9,7 +9,7 @@ import SettingsComponent from "@/components/physician/settings"
 import { Physician } from "@/lib/types/firestore"
 
 export const metadata = {
-  title: "Einstellungen - Glow Advice",
+  title: "Einstellungen",
 }
 
 const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {

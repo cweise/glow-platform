@@ -16,6 +16,7 @@ export const brandingSchema = z.object({
   primaryColor: hexColor.optional().or(z.literal("")),
   accentColor: hexColor.optional().or(z.literal("")),
   logoUrl: z.string().url("Ungültige URL").optional().or(z.literal("")),
+  heroImageUrl: z.string().url("Ungültige URL").optional().or(z.literal("")),
   contactEmail: z
     .string({ message: "Kontakt-E-Mail ist erforderlich" })
     .email("Ungültige E-Mail-Adresse"),

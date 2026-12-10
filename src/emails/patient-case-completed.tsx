@@ -12,14 +12,26 @@ import Logo from "./components/logo"
 import Layout from "./components/layout"
 import { button } from "./lib/classes"
 import { getLocalImageSrc } from "./lib/utils"
+import {
+  brandButtonStyle,
+  EmailBranding,
+  PREVIEW_BRANDING,
+} from "./lib/branding"
 
-type PatientCaseCompletedProps = object
+type PatientCaseCompletedProps = {
+  branding: EmailBranding
+  /** Absoluter Link ins Patienten-Dashboard der Praxis (/t/{slug}). */
+  dashboardUrl: string
+}
 
-export const PatientCaseCompleted = ({}: PatientCaseCompletedProps) => (
-  <Layout>
+export const PatientCaseCompleted = ({
+  branding,
+  dashboardUrl,
+}: PatientCaseCompletedProps) => (
+  <Layout branding={branding}>
     <Section className="bg-white">
       <Container className="max-w-[343px] px-2">
-        <Logo />
+        <Logo branding={branding} />
         <Row>
           <Column align="center">
             <Img
@@ -39,12 +51,16 @@ export const PatientCaseCompleted = ({}: PatientCaseCompletedProps) => (
             Ein(e) Ärztin/Arzt hat auf Ihre Anfrage geantwortet
           </Heading>
           <Text className="text-neutral-500 text-base text-center">
-            Sie müssen sich bei GlowAdvice einloggen, um alle neuen Nachrichten
-            zu sehen
+            Melden Sie sich im Patientenportal von {branding.name} an, um die
+            Antwort zu lesen.
           </Text>
           <Row className="mt-6 mb-10">
             <Column align="center">
-              <Button href="https://glow-advice.com" className={button.default}>
+              <Button
+                href={dashboardUrl}
+                className={button.default}
+                style={brandButtonStyle(branding)}
+              >
                 Zum Dashboard
               </Button>
             </Column>
@@ -55,6 +71,9 @@ export const PatientCaseCompleted = ({}: PatientCaseCompletedProps) => (
   </Layout>
 )
 
-PatientCaseCompleted.PreviewProps = {} as PatientCaseCompletedProps
+PatientCaseCompleted.PreviewProps = {
+  branding: PREVIEW_BRANDING,
+  dashboardUrl: "https://example.com/t/praxis-muster",
+} as PatientCaseCompletedProps
 
 export default PatientCaseCompleted

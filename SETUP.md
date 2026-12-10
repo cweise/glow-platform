@@ -27,7 +27,7 @@ pnpm install
 
 1. [Stripe Dashboard](https://dashboard.stripe.com/) → API-Keys → `STRIPE_SECRET_KEY` und `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in `.env.local`.
 2. **Stripe Connect aktivieren** (Dashboard → Connect → Get started). Plattform-Typ: **Express**-Konten.
-3. Webhook-Endpoint einrichten (für Connect-/Billing-Events) → `STRIPE_WEBHOOK_SECRET`. *(Wird in Phase 5 implementiert; jetzt nur anlegen, wenn schon vorhanden.)*
+3. Webhook-Endpoint einrichten (für Connect-/Billing-Events) → `STRIPE_WEBHOOK_SECRET`. _(Wird in Phase 5 implementiert; jetzt nur anlegen, wenn schon vorhanden.)_
 4. Provision festlegen: `PLATFORM_FEE_BPS` (Default 1000 = 10 %).
 
 > Die Connect-Onboarding-Logik (Express-Account je Praxis, Destination Charges, `application_fee`) wird in **Phase 5** umgesetzt. Für Phase 0 genügt es, den Account und die Keys bereitzustellen.
@@ -58,5 +58,22 @@ EMAIL=person@praxis.de ROLE=physician TENANT_ID=<tid> pnpm tsx src/scripts/set-u
 
 ## Offene Code-Aufgaben aus Phase 0 (für spätere Phasen vorgemerkt)
 
-- Hardcoded `glow-advice.com` in `src/emails/patient-case-completed.tsx`, `src/emails/case-submitted.tsx` und `src/components/process/submission/index.tsx` → in **Phase 4 (Branding)** durch tenant-spezifische Werte ersetzen.
+- ~~Hardcoded `glow-advice.com` in E-Mails und Submission-Seite~~ → in Phase 4 erledigt (Werte kommen aus dem Praxis-Branding, siehe unten).
 - `set-user-role.ts` / `remove-user-role.ts` → in **Phase 1** um `tenantId`-Claim erweitern.
+
+---
+
+## Branding pro Praxis (Phase 4)
+
+Das Branding pflegt die Inhaber:in unter `/t/{slug}/owner` (Anzeigename, Logo, Titelbild, Primär-/Akzentfarbe, Kontakt). Zentrale Logik: `src/lib/branding.ts` (`toTenantBranding`).
+
+| Wo                          | Wie                                                                                                                                                                                                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web-UI unter `/t/{slug}`    | `src/app/t/[slug]/layout.tsx` setzt `--brand-*` auf `:root` → Tailwind-Farben `brand`, `brand-foreground`, `brand-accent`; Client-Komponenten lesen Logo/Name/Kontakt über `useTenantBranding()`. Seitentitel: `… - {Anzeigename}`. |
+| E-Mails                     | `EmailBranding` als Prop; Absender „{Praxis} über Glow“, Reply-To = Kontakt-E-Mail der Praxis. Links per `NEXT_PUBLIC_SITE_URL` + `/t/{slug}/…`.                                                                                    |
+| PDF (`/api/cases/[id]/pdf`) | Kopf mit Logo (nur PNG/JPG) bzw. Name in Primärfarbe, Fußzeile mit Kontakt.                                                                                                                                                         |
+| Antwortvorlage Ärzt:in      | Telefon bzw. E-Mail + Praxisname aus dem Branding (`src/lib/answer-template.ts`).                                                                                                                                                   |
+
+Ohne gesetzte Farben greift das bisherige Design (neutral-500). Logo- und Titelbild-URLs werden nur akzeptiert, wenn sie aus `tenants/{tenantId}/branding/` im eigenen Storage-Bucket stammen (Schutz vor SSRF beim PDF-Rendering).
+
+**Noch offen:** eigenes Glow-Plattform-Logo (die Plattform-Logins zeigen bis dahin einen Text-Schriftzug); Pilotpraxis-Assets (`src/assets/logo.svg`, `team.jpg`, `reception.jpg`, `public/emails/logo.png`) werden in Phase 6 als Branding von Tenant Zero hochgeladen und danach entfernt; Impressumsangaben/Adresse pro Praxis im E-Mail-Footer (rechtlich prüfen).

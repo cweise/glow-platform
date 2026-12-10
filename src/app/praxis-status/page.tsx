@@ -10,7 +10,7 @@ import { verifySession } from "@/lib/session"
 import { getTenantById, isStaffRole, isTenantBookable } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Status Ihrer Praxis - Glow Platform",
+  title: "Status Ihrer Praxis",
 }
 
 const MESSAGES: Record<string, string> = {

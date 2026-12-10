@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   const { caseClient } = await loadPhysicianCase(slug, id)
 
   return {
-    title: `Fall ${caseClient.patient.name} - Glow Advice`,
+    title: `Fall ${caseClient.patient.name}`,
     description: "Details zu Fall " + caseClient.patient.name,
   }
 }

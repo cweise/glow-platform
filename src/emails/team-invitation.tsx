@@ -7,24 +7,30 @@ import {
   Section,
   Text,
 } from "@react-email/components"
+import { PLATFORM_NAME } from "@/lib/branding"
 import Logo from "./components/logo"
 import Layout from "./components/layout"
 import { button } from "./lib/classes"
+import {
+  brandButtonStyle,
+  EmailBranding,
+  PREVIEW_BRANDING,
+} from "./lib/branding"
 
 type TeamInvitationProps = {
-  practiceName: string
+  branding: EmailBranding
   /** Firebase-Link, über den das eigene Passwort gesetzt wird. */
   actionUrl: string
 }
 
 export const TeamInvitation = ({
-  practiceName,
+  branding,
   actionUrl,
 }: TeamInvitationProps) => (
-  <Layout>
+  <Layout branding={branding}>
     <Section className="bg-white">
       <Container className="max-w-[343px] px-2">
-        <Logo />
+        <Logo branding={branding} />
         <Section>
           <Heading
             as="h1"
@@ -33,12 +39,17 @@ export const TeamInvitation = ({
             Willkommen im Team
           </Heading>
           <Text className="text-center text-base text-neutral-500">
-            {practiceName} hat Sie zur Mitarbeit auf Glow Advice eingeladen.
-            Vergeben Sie zunächst Ihr Passwort, danach können Sie sich anmelden.
+            {branding.name} hat Sie zur Mitarbeit auf der {PLATFORM_NAME}
+            -Plattform eingeladen. Vergeben Sie zunächst Ihr Passwort, danach
+            können Sie sich anmelden.
           </Text>
           <Row className="mt-6 mb-10">
             <Column align="center">
-              <Button href={actionUrl} className={button.default}>
+              <Button
+                href={actionUrl}
+                className={button.default}
+                style={brandButtonStyle(branding)}
+              >
                 Passwort vergeben
               </Button>
             </Column>
@@ -50,7 +61,7 @@ export const TeamInvitation = ({
 )
 
 TeamInvitation.PreviewProps = {
-  practiceName: "Praxis Muster",
+  branding: PREVIEW_BRANDING,
   actionUrl: "https://example.com",
 } as TeamInvitationProps
 

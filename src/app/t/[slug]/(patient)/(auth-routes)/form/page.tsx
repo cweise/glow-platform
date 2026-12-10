@@ -6,7 +6,7 @@ import {
 } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Anamnese - Glow Advice",
+  title: "Anamnese",
   description: "Anamneseformular für Patienten",
 }
 

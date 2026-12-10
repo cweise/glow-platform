@@ -7,7 +7,6 @@ import { signInWithEmailAndPassword } from "firebase/auth"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { FirebaseError } from "firebase-admin"
-import Image from "next/image"
 import {
   Form,
   FormControl,
@@ -20,7 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { auth } from "@/lib/firebase"
 import { login } from "@/actions/login"
-import Logo from "@/assets/logo.svg"
+import PlatformWordmark from "@/components/platform-wordmark"
 
 const Login = () => {
   const formSchema = z.object({
@@ -90,7 +89,7 @@ const Login = () => {
       <div className="container relative flex items-center justify-center h-dvh md:h-fit">
         <div className="bg-white h-full relative w-full max-w-md px-0 md:px-8 pt-14 sm:pt-6 pb-7 md:pb-6 rounded-none md:rounded-xl xl:rounded-2xl flex flex-col gap-6 items-center md:justify-center text-neutral-500">
           <div className="w-full flex flex-col items-center justify-center gap-4 text-center">
-            <Image src={Logo} alt="Logo" className="w-40 md:w-50" unoptimized />
+            <PlatformWordmark />
             <h1 className="font-semibold text-9xl">Willkommen</h1>
             <p className="font-normal text-sm px-8">
               Bitte geben Sie Ihre Daten ein, um auf Ihr Konto zuzugreifen

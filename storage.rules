@@ -37,13 +37,19 @@ service firebase.storage {
       );
     }
 
-    // Praxis-Branding (Logo). Lesbar für alle Angemeldeten, schreibbar nur von
-    // der Inhaber:in der jeweiligen Praxis.
+    // Praxis-Branding (Logo, Titelbild). Lesbar für alle Angemeldeten,
+    // schreibbar nur von der Inhaber:in der jeweiligen Praxis — und nur Bilder
+    // bis 5 MB (die Dateien landen in E-Mails, PDFs und im Patienten-UI).
     match /tenants/{tid}/branding/{allPaths=**} {
       allow read: if isSignedIn();
-      allow write: if hasRole("tenant_owner")
+      allow delete: if hasRole("tenant_owner")
+                    && claimTenant() != ""
+                    && claimTenant() == tid;
+      allow create, update: if hasRole("tenant_owner")
                    && claimTenant() != ""
-                   && claimTenant() == tid;
+                   && claimTenant() == tid
+                   && request.resource.size < 5 * 1024 * 1024
+                   && request.resource.contentType.matches('image/(png|jpeg|svg\\+xml|webp)');
     }
 
     // Profilbilder werden gezielt über die bekannte ID gelesen (kein Listing)

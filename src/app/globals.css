@@ -17,6 +17,15 @@
   --color-neutral-900: #303c4a;
   --color-neutral-950: #202731;
 
+  /*
+    Praxis-Branding (Phase 4). Das Tenant-Layout setzt --brand-* auf :root;
+    ohne Praxis (Plattform-Seiten) greifen die Fallbacks = bisheriges Design.
+  */
+  --color-brand: var(--brand-primary, #56728b);
+  --color-brand-foreground: var(--brand-primary-foreground, #f6f8f9);
+  --color-brand-accent: var(--brand-accent, #56728b);
+  --color-brand-accent-foreground: var(--brand-accent-foreground, #ffffff);
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);

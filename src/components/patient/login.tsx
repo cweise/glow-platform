@@ -47,11 +47,13 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp"
 import { selectStyle } from "@/components/ui/select"
-import Logo from "@/assets/logo.svg"
-import Team from "@/assets/team.jpg"
+import PlatformWordmark from "@/components/platform-wordmark"
+import { useOptionalTenantBranding } from "@/components/tenant-branding-provider"
 
 const Login = () => {
   const [step, setStep] = useState(1)
+  // Unter /t/{slug}/login: Praxis-Branding. Unter /login (Plattform): Glow.
+  const branding = useOptionalTenantBranding()
   const [countryCodeOpen, setCountryCodeOpen] = useState(false)
   const [countryCodeSearch, setCountryCodeSearch] = useState("")
   const [recaptchaVerifier, setRecaptchaVerifier] =
@@ -196,23 +198,43 @@ const Login = () => {
   }, [filteredCountryCodes])
 
   return (
-    <div className="bg-white md:bg-neutral-500 text-white h-dvh flex items-center justify-center">
-      <div className="absolute hidden md:size-[100vw] xl:size-[70vw] bg-gradient-to-t from-white/10 from-0% to-neutral-500 to-50% md:block bottom-0 inset-x-0 mx-auto [clip-path:circle(50%_at_50%_100%)]" />
+    <div className="bg-white md:bg-brand text-white h-dvh flex items-center justify-center">
+      <div className="absolute hidden md:size-[100vw] xl:size-[70vw] bg-gradient-to-t from-white/10 from-0% to-brand to-50% md:block bottom-0 inset-x-0 mx-auto [clip-path:circle(50%_at_50%_100%)]" />
       <div className="container relative flex items-center justify-center h-dvh md:h-fit">
         <div className="bg-white h-full relative w-full max-w-md px-0 md:px-8 pt-14 sm:pt-6 pb-7 md:pb-6 rounded-none md:rounded-xl xl:rounded-2xl flex flex-col gap-6 items-center md:justify-center text-neutral-500">
-          <Image src={Logo} alt="Logo" className="w-40 md:w-50" unoptimized />
+          {branding?.logoUrl ? (
+            <Image
+              src={branding.logoUrl}
+              alt={`Logo ${branding.name}`}
+              width={200}
+              height={64}
+              className="h-14 w-auto max-w-50 object-contain"
+              unoptimized
+              priority
+            />
+          ) : branding ? (
+            <span className="text-2xl font-semibold text-neutral-800">
+              {branding.name}
+            </span>
+          ) : (
+            <PlatformWordmark />
+          )}
           {step === 1 && (
             <div className="h-full flex flex-col gap-6">
               <div className="w-full flex flex-col items-center justify-center gap-4 text-center flex-grow">
                 <h1 className="font-semibold text-9xl">Herzlich Willkommen</h1>
-                <div className="my-4">
-                  <Image
-                    src={Team}
-                    alt="Team"
-                    className="w-100 rounded-xl"
-                    unoptimized
-                  />
-                </div>
+                {branding?.heroImageUrl && (
+                  <div className="my-4">
+                    <Image
+                      src={branding.heroImageUrl}
+                      alt={`Team ${branding.name}`}
+                      width={400}
+                      height={260}
+                      className="w-100 rounded-xl object-cover"
+                      unoptimized
+                    />
+                  </div>
+                )}
                 <p className="font-normal text-sm text-balance leading-normal">
                   Schön, dass Sie da sind.
                   <br />

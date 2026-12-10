@@ -3,7 +3,7 @@ import { ANAMNESIS } from "@/lib/constants"
 import { requireTenantOwner } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Behandlungen - Glow Advice",
+  title: "Behandlungen",
 }
 
 const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {

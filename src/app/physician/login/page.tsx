@@ -5,7 +5,7 @@ import { AUTH_ROLES, PLATFORM_ROUTES, tenantRoutes } from "@/lib/constants"
 import { getTenantById, isStaffRole, isTenantBookable } from "@/lib/tenant"
 
 export const metadata = {
-  title: "Personal-Login - Glow Platform",
+  title: "Personal-Login",
   description: "Zentraler Login für Ärzt:innen und Assistenz aller Praxen",
 }
 

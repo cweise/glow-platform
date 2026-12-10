@@ -8,7 +8,7 @@ import {
 import { Assistant, Physician } from "@/lib/types/firestore"
 
 export const metadata = {
-  title: "Team - Glow Advice",
+  title: "Team",
 }
 
 const Page = async ({ params }: { params: Promise<{ slug: string }> }) => {

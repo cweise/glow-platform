@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache"
 import { auth, firestore } from "@/lib/firebase-admin"
-import { AUTH_ROLES, ANAMNESIS, tenantRoutes } from "@/lib/constants"
+import {
+  AUTH_ROLES,
+  ANAMNESIS,
+  TENANT_PATH_PREFIX,
+  tenantRoutes,
+} from "@/lib/constants"
 import {
   BrandingValues,
   InviteMemberValues,
@@ -17,7 +22,9 @@ import {
   getOwnerContext,
   updateTenant,
 } from "@/lib/tenant"
-import { from, resend } from "@/lib/resend"
+import { fromFor, replyToFor, resend } from "@/lib/resend"
+import { isTenantBrandingAssetUrl, toTenantBranding } from "@/lib/branding"
+import { Tenant } from "@/lib/types/firestore"
 import TeamInvitation from "@/emails/team-invitation"
 import { ActionResult } from "@/lib/types/action"
 
@@ -39,12 +46,20 @@ export const updateBranding = async (
   }
   const data = parsed.data
 
+  // Bilder nur aus dem eigenen Branding-Ordner (siehe isTenantBrandingAssetUrl).
+  for (const url of [data.logoUrl, data.heroImageUrl]) {
+    if (url && !isTenantBrandingAssetUrl(url, context.tenant.id)) {
+      return { ok: false, error: "Bitte das Bild über den Upload hinzufügen." }
+    }
+  }
+
   try {
     await updateTenant(context.tenant.id, {
       name: data.name,
       branding: {
         displayName: data.displayName,
         logoUrl: data.logoUrl || null,
+        heroImageUrl: data.heroImageUrl || null,
         primaryColor: data.primaryColor || null,
         accentColor: data.accentColor || null,
       },
@@ -53,7 +68,9 @@ export const updateBranding = async (
         phone: data.contactPhone || null,
       },
     })
-    revalidatePath(tenantRoutes(context.tenant.slug).owner)
+    // Branding wirkt in allen Bereichen der Praxis (Tenant-Layout). Die Routen
+    // sind ohnehin dynamisch (Session); das räumt nur einen etwaigen Cache ab.
+    revalidatePath(`${TENANT_PATH_PREFIX}/[slug]`, "layout")
     return { ok: true }
   } catch (err) {
     console.error(err)
@@ -101,13 +118,15 @@ export const updateTreatments = async (
 }
 
 /** Einladungsmail mit Passwort-Link verschicken. */
-const sendInvitation = async (email: string, practiceName: string) => {
+const sendInvitation = async (email: string, tenant: Tenant) => {
   const actionUrl = await auth.generatePasswordResetLink(email)
+  const branding = toTenantBranding(tenant)
   const { error } = await resend.emails.send({
-    from,
+    from: fromFor(branding),
+    replyTo: replyToFor(branding),
     to: [email],
-    subject: `Einladung zu ${practiceName}`,
-    react: TeamInvitation({ practiceName, actionUrl }),
+    subject: `Einladung zu ${branding.name}`,
+    react: TeamInvitation({ branding, actionUrl }),
   })
   if (error) throw error
 }
@@ -191,7 +210,7 @@ export const inviteTeamMember = async (
   // Das Konto steht auch dann, wenn der Mailversand scheitert — die Einladung
   // lässt sich dann erneut anstoßen.
   try {
-    await sendInvitation(data.email, context.tenant.name)
+    await sendInvitation(data.email, context.tenant)
   } catch (err) {
     console.error(err)
     return {
@@ -219,7 +238,7 @@ export const resendInvitation = async (
   try {
     const user = await auth.getUser(memberId)
     if (!user.email) return { ok: false, error: "Kein E-Mail-Konto hinterlegt" }
-    await sendInvitation(user.email, context.tenant.name)
+    await sendInvitation(user.email, context.tenant)
     return { ok: true }
   } catch (err) {
     console.error(err)

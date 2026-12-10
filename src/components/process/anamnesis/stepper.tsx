@@ -14,8 +14,8 @@ export const Stepper: React.FC<{
             <div
               aria-label={`Schritt ${i + 1}`}
               className={cx(
-                "size-8 rounded-full border border-neutral-500 flex items-center justify-center",
-                isCurrent && "bg-neutral-500 text-white",
+                "size-8 rounded-full border border-brand-accent flex items-center justify-center",
+                isCurrent && "bg-brand-accent text-brand-accent-foreground",
               )}
             >
               {i + 1}
@@ -23,7 +23,7 @@ export const Stepper: React.FC<{
             {i + 1 < total && (
               <div
                 aria-hidden
-                className="mx-1 h-px min-w-4 grow bg-neutral-500 md:mx-2 md:min-w-16"
+                className="mx-1 h-px min-w-4 grow bg-brand-accent md:mx-2 md:min-w-16"
               />
             )}
           </div>

@@ -11,9 +11,14 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components"
+import { PLATFORM_NAME } from "@/lib/branding"
+import { EmailBranding } from "../lib/branding"
 import Logo from "./logo"
 
-const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const Layout: React.FC<{
+  branding: EmailBranding
+  children: React.ReactNode
+}> = ({ branding, children }) => {
   return (
     <Html lang="de">
       <Head>
@@ -118,18 +123,19 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           {children}
           <Section>
             <Container className="max-w-[343px] px-2">
-              <Logo />
+              <Logo branding={branding} />
               <Hr className="!border-t-neutral-500" />
               <Text className="text-center text-neutral-600 text-xs">
-                Bitte antworten Sie nicht direkt auf diese E-Mail. Sie wurde von
-                einer Adresse gesendet, die keine Antworten entgegennimmt.
+                Bei Fragen erreichen Sie {branding.name}
+                {branding.contactEmail ? ` unter ${branding.contactEmail}` : ""}
+                {branding.contactPhone
+                  ? ` oder telefonisch unter ${branding.contactPhone}`
+                  : ""}
+                .
               </Text>
               <Text className="text-neutral-600 text-center text-xs">
-                Achternstraße 21, 26122 Oldenburg, Deutschland
-              </Text>
-              <Text className="text-neutral-600 text-center text-xs">
-                © {new Date().getFullYear()} Zentrum für Hautästhetik und
-                Lasermedizin GmbH & Co.KG.
+                © {new Date().getFullYear()} {branding.name} · Bereitgestellt
+                über die {PLATFORM_NAME}-Plattform
               </Text>
             </Container>
           </Section>

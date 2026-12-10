@@ -6,7 +6,7 @@ import { tenantPath, PLATFORM_ROUTES } from "@/lib/constants"
 import { Button } from "@/components/ui/button"
 
 export const metadata = {
-  title: "Praxis wählen - Glow Platform",
+  title: "Praxis wählen",
 }
 
 /**
